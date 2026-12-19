@@ -13,33 +13,46 @@ import {
   type NoticeRow,
 } from "@/components/settings/notifications/notice-rows";
 import { useNotificationPrefs } from "@/components/settings/notifications/notification-prefs-context";
-
-const BLOCKS: readonly DataBlock<NoticeRow>[] = NOTICE_GROUPS.map(
-  ({ rows, title }) => ({
-    _tag: "Group",
-    key: title,
-    rows,
-    header: (
-      <span className="flex h-8 w-full items-center bg-soft px-3 font-medium text-ink-secondary text-xs leading-4">
-        {title}
-      </span>
-    ),
-  })
-);
-
-const CHANNEL_COLUMNS: readonly {
-  readonly channel: NoticeChannel;
-  readonly header: string;
-  readonly width: number;
-}[] = [
-  { channel: "desktop", header: "Desktop", width: 88 },
-  { channel: "inApp", header: "In app", width: 88 },
-  { channel: "slackOpen", header: "With Slack open", width: 128 },
-  { channel: "slackDm", header: "Slack DM", width: 96 },
-];
+import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-features";
 
 export function NoticesTable() {
   const { actions, state } = useNotificationPrefs();
+  const { agents, assistant, gmail, slack } = useWorkspaceFeatures();
+  const blocks: readonly DataBlock<NoticeRow>[] = NOTICE_GROUPS.map(
+    ({ rows, title }) => ({
+      _tag: "Group",
+      key: title,
+      rows: rows.filter(({ kind }) => {
+        switch (kind) {
+          case "agent":
+            return agents;
+          case "urgent":
+            return assistant;
+          case "mail":
+            return gmail;
+          default:
+            return true;
+        }
+      }),
+      header: (
+        <span className="flex h-8 w-full items-center bg-soft px-3 font-medium text-ink-secondary text-xs leading-4">
+          {title === "Slack" && !slack ? "Chat" : title}
+        </span>
+      ),
+    })
+  );
+
+  const CHANNEL_COLUMNS: readonly {
+    readonly channel: NoticeChannel;
+    readonly header: string;
+    readonly width: number;
+  }[] = [
+    { channel: "desktop", header: "Desktop", width: 88 },
+    { channel: "inApp", header: "In app", width: 88 },
+    { channel: "slackOpen", header: "With Slack open", width: 128 },
+    { channel: "slackDm", header: "Slack DM", width: 96 },
+  ];
+
   const columns: readonly DataColumn<NoticeRow>[] = [
     {
       id: "label",
@@ -50,7 +63,9 @@ export function NoticesTable() {
         </span>
       ),
     },
-    ...CHANNEL_COLUMNS.map(
+    ...CHANNEL_COLUMNS.filter(
+      ({ channel }) => slack || channel === "desktop" || channel === "inApp"
+    ).map(
       ({ channel, header, width }): DataColumn<NoticeRow> => ({
         id: channel,
         header,
@@ -72,10 +87,10 @@ export function NoticesTable() {
   ];
   return (
     <DataTable<NoticeRow>
-      body={BLOCKS}
+      body={blocks}
       columns={columns}
       label="Notifications"
-      minWidth={560}
+      minWidth={slack ? 560 : 320}
       rowKey={(row) => row.kind}
       variant="contained"
     />

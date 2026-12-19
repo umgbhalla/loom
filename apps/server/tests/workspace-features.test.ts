@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import { Connections } from "@avazal/agents/repositories/connections";
 import {
   Billing,
   type BillingCustomer,
@@ -14,7 +15,7 @@ import {
 } from "@avazal/schema/principal";
 import { FEATURES_OFF } from "@avazal/schema/workspace-features";
 import { it } from "@avazal/testing/effect-test";
-import { Effect, Either, Ref } from "effect";
+import { ConfigProvider, Effect, Either, Layer, Ref } from "effect";
 import { makeFeatureGate } from "../src/workspace-features/feature-gate";
 import {
   WorkspaceFeatures,
@@ -30,7 +31,7 @@ const MEMBER = Member.make({
   role: "member",
 });
 
-const harness = (allowed = true) =>
+const harness = (allowed = true, env: Record<string, string> = {}) =>
   Effect.gen(function* () {
     const calls = yield* Ref.make<
       readonly {
@@ -40,6 +41,10 @@ const harness = (allowed = true) =>
     >([]);
     const features = yield* WorkspaceFeatures.pipe(
       Effect.provide(WorkspaceFeaturesLive),
+      Effect.provide(Layer.mock(Connections, { list: () => Effect.succeed([]) })),
+      Effect.withConfigProvider(
+        ConfigProvider.fromMap(new Map(Object.entries(env)))
+      ),
       Effect.provideService(Billing, {
         ...billingOff("test"),
         entitled: (customer, feature) =>
@@ -70,11 +75,67 @@ it.effect("current uses the same user entity for every feature", () =>
     const current = yield* features.current(ORG, USER);
     expect(Object.values(current).every(Boolean)).toBe(true);
     const checked = yield* Ref.get(calls);
-    expect(checked).toHaveLength(Object.keys(FEATURES_OFF).length);
+    expect(checked.map(({ feature }) => feature).toSorted()).toEqual([
+      "assistant",
+      "calendar",
+      "gmail",
+      "triggers",
+    ]);
     expect(checked.every(({ customer }) => customer.entityId === USER)).toBe(
       true
     );
     expect(checked.every(({ customer }) => customer.id === ORG)).toBe(true);
+  })
+);
+
+it.effect("local defaults leave connectors and billing off", () =>
+  Effect.gen(function* () {
+    const { calls, features } = yield* harness(true, {
+      LOCAL_APP: "true",
+      GOOGLE_CLIENT_ID: "only-one-half",
+      SLACK_CLIENT_SECRET: " ",
+    });
+    expect(yield* features.current(ORG, USER)).toEqual(FEATURES_OFF);
+    expect(yield* Ref.get(calls)).toEqual([]);
+  })
+);
+
+const localConnectors = {
+  LOCAL_APP: "true",
+  GOOGLE_CLIENT_ID: "client-id",
+  GOOGLE_CLIENT_SECRET: "client-secret",
+  SLACK_CLIENT_ID: "slack-id",
+  SLACK_CLIENT_SECRET: "slack-secret",
+  TYPESAFE_API_KEY: "typesafe-key",
+  HOPLITE_OAUTH_CLIENT_ID: "hoplite-client",
+};
+
+it.effect("local features follow connectors with or without billing", () =>
+  Effect.gen(function* () {
+    const open = yield* harness(false, localConnectors);
+    expect(
+      Object.values(yield* open.features.current(ORG, USER)).every(Boolean)
+    ).toBe(true);
+    expect(yield* Ref.get(open.calls)).toEqual([]);
+
+    const limited = yield* harness(false, {
+      ...localConnectors,
+      AUTUMN_SECRET_KEY: "billing-key",
+    });
+    expect(yield* limited.features.current(ORG, USER)).toEqual({
+      ...FEATURES_OFF,
+      slack: true,
+      agents: true,
+    });
+
+    const unconfigured = yield* harness(true, {
+      LOCAL_APP: "true",
+      AUTUMN_SECRET_KEY: "billing-key",
+    });
+    expect(yield* unconfigured.features.current(ORG, USER)).toEqual(
+      FEATURES_OFF
+    );
+    expect(yield* Ref.get(unconfigured.calls)).toEqual([]);
   })
 );
 

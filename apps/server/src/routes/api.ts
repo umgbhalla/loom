@@ -19,7 +19,7 @@ import { errorEnvelope, unhandledResponse } from "../http/error-envelope";
 import { makeHeavyGate } from "../http/heavy-gate";
 import { SseSessionsLive } from "../http/hint-stream";
 import { serverTiming } from "../http/server-timing";
-import { makeStreamThrottle } from "../http/stream-throttle";
+import { streamThrottleFromConfig } from "../http/stream-throttle";
 import { addPublicErrorCode } from "../public/error-code";
 import type { makePublicApp } from "../public/public-api";
 import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
@@ -185,7 +185,7 @@ const isPublicPath = (pathname: string) =>
 export const makeDashboardApp = Effect.gen(function* () {
   const context = yield* Layer.build(ApiLive);
   const heavyGate = yield* makeHeavyGate();
-  const streamThrottle = yield* makeStreamThrottle();
+  const streamThrottle = yield* streamThrottleFromConfig;
   return yield* Effect.gen(function* () {
     const app = errorEnvelope(
       serverTiming(streamThrottle(heavyGate(yield* HttpApiBuilder.httpApp)))

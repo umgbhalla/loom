@@ -4,7 +4,7 @@ import {
   HttpServerRequest,
   HttpServerResponse,
 } from "@effect/platform";
-import { Clock, Duration, Effect, Option, Ref, Schema } from "effect";
+import { Clock, Config, Duration, Effect, Option, Ref, Schema } from "effect";
 
 export interface StreamThrottleOptions {
   readonly opens: number;
@@ -77,3 +77,19 @@ export const makeStreamThrottle = ({
       )
     );
   });
+
+export const streamThrottleFromConfig = Effect.gen(function* () {
+  const local = yield* Config.boolean("LOCAL_APP").pipe(
+    Config.withDefault(false)
+  );
+  const opens = yield* Config.integer("STREAM_THROTTLE_LIMIT").pipe(
+    Config.withDefault(local ? 0 : STREAM_THROTTLE.opens),
+    Config.validate({
+      message: "STREAM_THROTTLE_LIMIT must be zero or greater",
+      validation: (limit) => limit >= 0,
+    })
+  );
+  return opens === 0
+    ? HttpMiddleware.make((app) => app)
+    : yield* makeStreamThrottle({ ...STREAM_THROTTLE, opens });
+});

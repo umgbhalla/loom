@@ -5,7 +5,9 @@ export const WorkspaceFeature = Schema.Literal(
   "gmail",
   "calendar",
   "assistant",
-  "triggers"
+  "triggers",
+  "slack",
+  "agents"
 );
 export type WorkspaceFeature = typeof WorkspaceFeature.Type;
 

@@ -1,6 +1,7 @@
 import { redirect } from "@tanstack/react-router";
 import { deviceCacheReady } from "@/lib/auth/get-session";
 import type { SessionResult } from "@/lib/auth/session-state";
+import { localApp } from "@/lib/site/local-app";
 import { queryClient } from "@/query-client";
 import {
   type FeatureSwitches,
@@ -19,7 +20,7 @@ export const requireFeature = async (
   const features = await queryClient
     .ensureQueryData(workspaceFeaturesQuery)
     .catch(() => undefined);
-  if (features !== undefined && !featureSwitches(features)[feature]) {
+  if (features === undefined ? localApp : !featureSwitches(features)[feature]) {
     throw redirect({ to: "/w/chat", search: {}, replace: true });
   }
 };

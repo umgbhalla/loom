@@ -13,6 +13,7 @@ import { hasSessionCookie } from "@/lib/auth/session-cookie";
 import { FONT_FACES, FONT_PRELOADS } from "@/lib/fonts";
 import { leaveDemo } from "@/lib/site/demo-site";
 import { ICON_LINKS } from "@/lib/site/icon-links";
+import { enterLocalApp, localApp } from "@/lib/site/local-app";
 import { PRODUCT_DESCRIPTION } from "@/lib/site/public-site";
 import { reloadOnStaleChunk } from "@/lib/stale-chunk-reload";
 import "../styles/globals.css";
@@ -25,10 +26,9 @@ export const Route = createRootRouteWithContext<{
   isInitialLoad: () => boolean;
 }>()({
   beforeLoad: ({ location, matches }) => {
-    leaveDemo(
-      location.href,
-      matches.map(({ routeId }) => routeId)
-    );
+    const routeIds = matches.map(({ routeId }) => routeId);
+    enterLocalApp(location.pathname, routeIds);
+    leaveDemo(location.href, routeIds);
     leavePendingBoard(location.pathname);
     const moved = legacyWorkspaceHref(
       location.pathname,
@@ -48,8 +48,10 @@ export const Route = createRootRouteWithContext<{
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Avazal" },
-      { name: "description", content: PRODUCT_DESCRIPTION },
+      { title: localApp ? "Loom" : "Avazal" },
+      ...(localApp
+        ? []
+        : [{ name: "description", content: PRODUCT_DESCRIPTION }]),
     ],
     links: [...FONT_PRELOADS, ...ICON_LINKS],
     scripts: [{ children: THEME_BOOT_SCRIPT }],

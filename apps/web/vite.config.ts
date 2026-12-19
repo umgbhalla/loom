@@ -85,6 +85,9 @@ export default defineConfig(({ command }) => ({
   define: {
     "import.meta.env.VITE_CACHE_VERSION": JSON.stringify(cacheVersion()),
     "import.meta.env.VITE_ICON_VERSION": JSON.stringify(iconVersion()),
+    "import.meta.env.VITE_LOCAL_APP": JSON.stringify(
+      process.env.LOCAL_APP ?? "false"
+    ),
   },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { FEATURES_OFF } from "@avazal/schema/workspace-features";
+import { FEATURES_OFF, FEATURES_ON } from "@avazal/schema/workspace-features";
 import {
   type GlobalPath,
   globalCommandGroups,
@@ -9,11 +9,7 @@ import {
   featureSwitches,
 } from "@/workspace-features/use-workspace-features";
 
-const ALL_ON = featureSwitches({
-  ...FEATURES_OFF,
-  gmail: true,
-  calendar: true,
-});
+const ALL_ON = featureSwitches(FEATURES_ON);
 
 const groups = (
   go: (to: GlobalPath) => void = () => undefined,
@@ -72,6 +68,7 @@ describe("globalCommandGroups", () => {
     expect(labels).not.toContain("Go to Calendar");
     expect(labels).not.toContain("Draft settings");
     expect(labels).not.toContain("Manage connected accounts");
+    expect(labels).not.toContain("Go to Agents");
     expect(labels).toContain("Go to Slack");
   });
 

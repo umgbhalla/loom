@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <key>Label</key>
+    <string>dev.loom.local</string>
+    <key>ProgramArguments</key>
+    <array>
+      <string>/bin/bash</string>
+      <string></string>
+      <string>serve</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string></string>
+    <key>StandardOutPath</key>
+    <string></string>
+    <key>StandardErrorPath</key>
+    <string></string>
+    <key>EnvironmentVariables</key>
+    <dict>
+      <key>PATH</key>
+      <string></string>
+      <key>LOCAL_STATE_DIR</key>
+      <string></string>
+    </dict>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+  </dict>
+</plist>

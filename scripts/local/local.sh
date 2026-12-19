@@ -1,29 +1,24 @@
 #!/usr/bin/env bash
-# Local single-machine Avazal: username sign-in, no Google OAuth, no AWS, no Docker.
-# Real, persistent, API-compatible infra under .e2e/local: Postgres, MinIO (S3),
-# ElasticMQ (SQS), pinned data master key (KMS). Gmail/GitHub are still fakes.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 source "$ROOT/scripts/e2e/services.sh"
 source "$ROOT/scripts/e2e/harness.sh"
+export E2E_OFFLINE="${E2E_OFFLINE:-0}"
 source "$ROOT/scripts/e2e/stack-env.sh"
 
 STATE="${LOCAL_STATE_DIR:-$ROOT/.e2e/local}"
 DATABASE=avazal_local
 QUEUE_PREFIX=avazal_local
-PG_PORT="${LOCAL_PG_PORT:-5450}"
-SQS_PORT="${LOCAL_SQS_PORT:-4576}"
-S3_PORT="${LOCAL_S3_PORT:-4577}"
-S3_CONSOLE_PORT="${LOCAL_S3_CONSOLE_PORT:-4578}"
+PG_PORT="${LOCAL_PG_PORT:-8362}"
+SQS_PORT="${LOCAL_SQS_PORT:-8363}"
+S3_PORT="${LOCAL_S3_PORT:-8364}"
+S3_CONSOLE_PORT="${LOCAL_S3_CONSOLE_PORT:-8365}"
 ELASTICMQ_VERSION=1.6.11
 BUCKET=avazal-attachments
 WEB_HOST=127.0.0.1
-WEB_PORT="${LOCAL_WEB_PORT:-3050}"
-SERVER_PORT="${LOCAL_SERVER_PORT:-3051}"
-GMAIL_PORT="${LOCAL_GMAIL_PORT:-3052}"
-GMAIL_CONTROL_PORT="${LOCAL_GMAIL_CONTROL_PORT:-3053}"
-GITHUB_PORT="${LOCAL_GITHUB_PORT:-3056}"
+WEB_PORT="${LOCAL_WEB_PORT:-8360}"
+SERVER_PORT="${LOCAL_SERVER_PORT:-8361}"
 PROCESSES=(web server github gmail sqs s3)
 ADMIN_URL="postgres://postgres:postgres@127.0.0.1:$PG_PORT/postgres"
 DB_URL="postgres://postgres:postgres@127.0.0.1:$PG_PORT/$DATABASE"
@@ -129,10 +124,9 @@ secrets_up() {
 }
 
 env_up() {
+  export LOCAL_APP=true E2E_WEB_MODE="${E2E_WEB_MODE:-dev}"
   LOCALSTACK_URL=""
   stack_env
-  stack_ledger_env
-  stack_github_env "$STATE"
   local sqs="http://127.0.0.1:$SQS_PORT/000000000000"
   export AWS_ACCESS_KEY_ID=avazal-local AWS_SECRET_ACCESS_KEY="$(cat "$STATE/s3.secret")" AWS_REGION=us-east-2
   export AWS_ENDPOINT_URL_SQS="http://127.0.0.1:$SQS_PORT" AWS_ENDPOINT_URL_S3="http://127.0.0.1:$S3_PORT"
@@ -147,8 +141,6 @@ env_up() {
 }
 
 spawn() { "start_$1" "$STATE"; echo $! >"$STATE/$1.pid"; }
-start_gmail() { start_gmail_fake "$@"; }
-start_github() { start_github_fake "$@"; }
 
 banner() {
   echo "avazal local ready"
@@ -168,10 +160,7 @@ cmd_up() {
   infra_up
   env_up
   bun run db:migrate >"$STATE/migrate.log" 2>&1 || { tail -40 "$STATE/migrate.log" >&2; exit 1; }
-  bun --cwd packages/ledger db:migrate >>"$STATE/migrate.log" 2>&1 || { tail -40 "$STATE/migrate.log" >&2; exit 1; }
-  spawn gmail; spawn github
-  wait_gmail_fake; wait_github_fake
-  spawn server; wait_server; wait_ledger_api
+  spawn server; wait_server
   spawn web; wait_web
   banner
 }
@@ -191,9 +180,20 @@ cmd_status() {
   postgres_ready "$ADMIN_URL" && echo "  db      $DB_URL" || echo "  db      stopped"
 }
 
+cmd_serve() {
+  export E2E_WEB_MODE=production
+  cmd_down
+  trap 'exit 0' TERM INT
+  trap cmd_down EXIT
+  cmd_up
+  while alive server && alive web; do sleep 2 & wait $!; done
+  return 1
+}
+
 trap '' HUP
 case "${1:-}" in
   up) cmd_up ;;
+  serve) cmd_serve ;;
   down) cmd_down ;;
   status) cmd_status ;;
   *) echo "usage: local.sh up|down|status" >&2; exit 1 ;;

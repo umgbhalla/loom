@@ -22,9 +22,12 @@ stack_env() {
   if [ "${AVAZAL_PREVIEW:-false}" = true ]; then
     export AUTH_TRUSTED_ORIGINS="$AUTH_TRUSTED_ORIGINS,http://localhost:$WEB_PORT"
   fi
-  export GOOGLE_CLIENT_ID=e2e GOOGLE_CLIENT_SECRET=e2e
-  export ANTHROPIC_API_KEY=e2e-unused TYPESAFE_API_KEY=e2e-unused
-  export TYPESAFE_API_URL="http://127.0.0.1:$GMAIL_CONTROL_PORT/jev/v1/systemone"
+  if [ "${LOCAL_APP:-false}" != true ]; then
+    export GOOGLE_CLIENT_ID=e2e GOOGLE_CLIENT_SECRET=e2e
+    export ANTHROPIC_API_KEY=e2e-unused TYPESAFE_API_KEY=e2e-unused
+    export TYPESAFE_API_URL="http://127.0.0.1:$GMAIL_CONTROL_PORT/jev/v1/systemone"
+    export AGENTS_SCRIPTED_HARNESS=true
+  fi
   export GMAIL_PUBSUB_TOPIC=projects/e2e/topics/gmail
   export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_REGION=us-east-2
   export AWS_ENDPOINT_URL_SQS="$LOCALSTACK_URL" MAIL_QUEUE_URL AI_QUEUE_URL
@@ -36,12 +39,12 @@ stack_env() {
   export MAIL_SEND_RETRY_BASE="${E2E_SEND_RETRY_BASE:-2 seconds}"
   export WORKER_ENABLED=true DEV_SANDBOX=true
   export MAIL_LOCAL_SCHEDULES="${E2E_LOCAL_SCHEDULES:-false}"
-  export AGENTS_SCRIPTED_HARNESS=true
   export VITE_WEB_TABS="${VITE_WEB_TABS:-true}"
   export SLACK_REDIRECT_URL="${SLACK_REDIRECT_URL:-}"
   export CHAT_MEMBERSHIP_CHECK_EVERY="${E2E_MEMBERSHIP_CHECK_EVERY:-15 seconds}"
   export HOST=127.0.0.1 PORT="$SERVER_PORT"
   export E2E_WEB_URL="http://$WEB_HOST:$WEB_PORT"
+  if [ "${LOCAL_APP:-false}" = true ]; then return; fi
   local gmail="http://127.0.0.1:$GMAIL_PORT"
   export GMAIL_API_URL="$gmail" GMAIL_TOKEN_URL="$gmail/token"
   export GOOGLE_REVOKE_URL="$gmail/revoke"

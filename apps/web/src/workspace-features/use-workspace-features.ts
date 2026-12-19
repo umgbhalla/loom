@@ -4,6 +4,7 @@ import {
   type WorkspaceFeatures,
 } from "@avazal/schema/workspace-features";
 import { useQuery } from "@tanstack/react-query";
+import { localApp } from "@/lib/site/local-app";
 import { workspaceFeaturesQuery } from "@/workspace-features/workspace-features-queries";
 
 export interface FeatureSwitches extends WorkspaceFeatures {
@@ -18,6 +19,7 @@ export const featureSwitches = (
 });
 
 const APP_FEATURE: Partial<Record<string, keyof FeatureSwitches>> = {
+  agents: "agents",
   mail: "gmail",
   calendar: "calendar",
   events: "calendar",
@@ -33,6 +35,6 @@ export const useWorkspaceFeatures = (): FeatureSwitches =>
 
 export const useFeatureLayout = () => {
   const { data, isPending } = useQuery(workspaceFeaturesQuery);
-  const fallback = isPending ? FEATURES_ON : FEATURES_OFF;
+  const fallback = isPending && !localApp ? FEATURES_ON : FEATURES_OFF;
   return { features: featureSwitches(data ?? fallback), loading: isPending };
 };

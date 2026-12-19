@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 import { Auth } from "@avazal/auth";
 import type { WorkspaceFeature } from "@avazal/schema/workspace-features";
+import { FEATURES_ON } from "@avazal/schema/workspace-features";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Option } from "effect";
 import { apiClient, apiWithoutWorker } from "./api-client";
@@ -60,21 +61,14 @@ it.live(apiWithoutWorker(), 60_000)("workspace features api", (it) => {
         const bobCall = yield* apiClient(bobSession);
         expect(yield* aliceCall("/v1/features")).toEqual({
           status: 200,
-          body: {
-            gmail: true,
-            calendar: true,
-            assistant: true,
-            triggers: true,
-          },
+          body: FEATURES_ON,
         });
         expect(statusOf(yield* aliceCall(AI_SETTINGS))).toBe(200);
         expect(yield* bobCall("/v1/features")).toEqual({
           status: 200,
           body: {
+            ...FEATURES_ON,
             gmail: false,
-            calendar: true,
-            assistant: true,
-            triggers: true,
           },
         });
         const refused = yield* bobCall(AI_SETTINGS);
@@ -93,7 +87,7 @@ it.live(apiWithoutWorker(), 60_000)("workspace features api", (it) => {
 
       expect(yield* call("/v1/features")).toEqual({
         status: 200,
-        body: { gmail: true, calendar: true, assistant: true, triggers: true },
+        body: FEATURES_ON,
       });
       expect(statusOf(yield* call(AI_SETTINGS))).toBe(200);
     }).pipe(Effect.scoped)
@@ -105,7 +99,7 @@ it.live(apiWithoutWorker(), 60_000)("workspace features api", (it) => {
 
       expect(yield* call("/v1/features")).toEqual({
         status: 200,
-        body: { gmail: false, calendar: true, assistant: true, triggers: true },
+        body: { ...FEATURES_ON, gmail: false },
       });
       const settings = yield* call(AI_SETTINGS);
       expect(settings.status).toBe(403);
@@ -120,7 +114,7 @@ it.live(apiWithoutWorker(), 60_000)("workspace features api", (it) => {
 
       expect(yield* call("/v1/features")).toEqual({
         status: 200,
-        body: { gmail: true, calendar: false, assistant: true, triggers: true },
+        body: { ...FEATURES_ON, calendar: false },
       });
       const event = yield* call("/v1/calendar/events/missing");
       expect(event.status).toBe(403);

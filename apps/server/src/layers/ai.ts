@@ -8,7 +8,6 @@ import { ComposeLive } from "@avazal/ai/services/compose/compose";
 import { ForwardComposeLive } from "@avazal/ai/services/compose/forward-compose";
 import { ReplySenderLive } from "@avazal/ai/services/compose/send-reply";
 import { SendUndoLive } from "@avazal/ai/services/compose/send-undo";
-import { DraftModelLive } from "@avazal/ai/services/drafts/draft-model";
 import { DraftReplyLive } from "@avazal/ai/services/drafts/draft-reply";
 import { DraftTriggerLive } from "@avazal/ai/services/drafts/draft-trigger";
 import { DraftsLive } from "@avazal/ai/services/drafts/drafts";
@@ -22,7 +21,6 @@ import { ContactBookLive } from "@avazal/contacts/services/contact-book";
 import { ContactJobsLive } from "@avazal/contacts/services/contact-jobs";
 import { ContactReadyMessages } from "@avazal/contacts/services/contact-ready-messages";
 import { ContactSearchLive } from "@avazal/contacts/services/contact-search";
-import { JevLive } from "@avazal/jev/jev-live";
 import { OutboxRepositoryLive } from "@avazal/mail/repositories/outbox/outbox";
 import { ForwardAttachmentsLive } from "@avazal/mail/services/attachments/forward-attachments";
 import { ReceivedAttachmentsLive } from "@avazal/mail/services/attachments/received-attachments";
@@ -37,6 +35,7 @@ import { OutboxQueueLive } from "@avazal/mail/services/outbox/outbox-queue";
 import { SendAsLive } from "@avazal/mail/services/outbox/send-as";
 import { Layer } from "effect";
 import { DemoContactProjectionLive } from "../dev/demo-contacts";
+import { DraftModelConfigured, JevConfigured } from "./ai-models";
 import { SchedulingLive } from "./scheduling";
 
 export const AiServicesLive = Layer.mergeAll(
@@ -79,8 +78,8 @@ const AiAdaptersLive = Layer.mergeAll(
   OutboxQueueLive,
   OutboxConfigLive,
   AttachmentStoreLive,
-  DraftModelLive,
-  JevLive,
+  DraftModelConfigured,
+  JevConfigured,
   AiQueueLive,
   ContactJobsLive,
   DemoContactProjectionLive

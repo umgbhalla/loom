@@ -28,6 +28,7 @@ import {
   MenuLaterGlyph,
 } from "@/components/shell/command-menu/command-menu-glyphs";
 import { CommandMenuIcon } from "@/components/shell/command-menu/command-menu-icon";
+import { localApp } from "@/lib/site/local-app";
 import type { ChatTab } from "@/tabs/store/tab-schema";
 
 type MenuGlyph = ComponentType<{ readonly className?: string }>;
@@ -127,7 +128,7 @@ const commandGroup = (
 export const chatViewsGroup = (
   run: (id: ChatCommandId) => void
 ): CommandMenuGroup => ({
-  ...commandGroup("Slack", CHAT_GO_TO, run),
+  ...commandGroup(localApp ? "Chat" : "Slack", CHAT_GO_TO, run),
   shown: "searching",
 });
 

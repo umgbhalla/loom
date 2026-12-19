@@ -146,6 +146,8 @@
     "preview": "bash scripts/cloud/preview.sh",
     "stack": "bash apps/web/e2e/stack.sh bash -c 'echo \"web=$E2E_WEB_URL server=$AUTH_SERVER_URL gmail-control=$E2E_GMAIL_CONTROL_URL\"; sleep infinity'",
     "local:up": "bash scripts/local/local.sh up",
+    "local:install": "bash scripts/local/service.sh install",
+    "local:uninstall": "bash scripts/local/service.sh uninstall",
     "local:down": "bash scripts/local/local.sh down",
     "local:status": "bash scripts/local/local.sh status",
     "demo:up": "bash scripts/demo/demo.sh up",

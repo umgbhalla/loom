@@ -13,6 +13,8 @@
         "src/server/*.ts",
         "e2e/playwright.config.ts",
         "e2e/global-setup.ts",
+        "e2e/local-shell.config.ts",
+        "e2e/local-shell/*.spec.ts",
         "e2e/specs/**/*.spec.ts",
         "e2e/design.config.ts",
         "e2e/todo-sheet.config.ts",

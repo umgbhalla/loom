@@ -10,14 +10,32 @@ import {
   NO_FILTER,
   type ShortcutFilter,
 } from "@/keyboard/shortcut-filter";
+import { type ShortcutId, shortcutOf } from "@/keyboard/shortcuts";
 import { useKeyboardEditor } from "@/keyboard/use-keyboard-editor";
+import { localApp } from "@/lib/site/local-app";
+import {
+  appShown,
+  useWorkspaceFeatures,
+} from "@/workspace-features/use-workspace-features";
+
+const shortcutApp = (id: ShortcutId) => {
+  if (id === "chat.agent") {
+    return "agents";
+  }
+  return id.startsWith("go.")
+    ? id.slice(3)
+    : shortcutOf(id).section.toLowerCase();
+};
 
 export function KeyboardSection() {
   const editor = useKeyboardEditor();
   const [filter, setFilter] = useState<ShortcutFilter>(NO_FILTER);
   const { overrides } = editor.state;
+  const features = useWorkspaceFeatures();
   const edited = Object.keys(overrides).length;
-  const sections = filteredSections(filter, overrides);
+  const shown = (id: ShortcutId) =>
+    !localApp || appShown(features, shortcutApp(id));
+  const sections = filteredSections(filter, overrides, shown);
   return (
     <KeyboardEditorContext value={editor}>
       <SettingsSection

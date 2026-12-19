@@ -28,6 +28,7 @@ import { useDesktopBadge } from "@/lib/desktop/use-desktop-badge";
 import { useDesktopTabKeys } from "@/lib/desktop/use-desktop-tab-keys";
 import { useDownloadToasts } from "@/lib/desktop/use-download-toasts";
 import { usePressNavigation } from "@/lib/input/use-press-navigation";
+import { localApp } from "@/lib/site/local-app";
 import { useNotices } from "@/notices/use-notices";
 import { validatePaneSearch } from "@/objects/object-pane-search";
 import { useNeedsSlack } from "@/onboarding/use-needs-slack";
@@ -45,6 +46,8 @@ import { ViewableNoAccess } from "@/viewables/viewable-access";
 const DemoOverlay = import.meta.env.DEV
   ? lazy(() => import("@/components/dev/demo/demo-overlay"))
   : null;
+
+const SIGN_IN_TITLE = localApp ? "Sign in to Loom" : "Sign in to Avazal";
 
 export const Route = createFileRoute("/w")({
   validateSearch: validatePaneSearch,
@@ -85,6 +88,7 @@ function WindowLayout() {
   useLaunchNewTab(workspaceReady);
   const isChatEntry = useLocation({
     select: ({ pathname, search, hash }) =>
+      !localApp &&
       (pathname === WORKSPACE_PATHS.chat ||
         pathname === `${WORKSPACE_PATHS.chat}/`) &&
       hash === "" &&
@@ -99,7 +103,7 @@ function WindowLayout() {
     return viewableId === undefined ? (
       <SignInCard
         body="You’ll land back here after signing in."
-        title="Sign in to Avazal"
+        title={SIGN_IN_TITLE}
       />
     ) : (
       <SignInCard

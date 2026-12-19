@@ -8,22 +8,26 @@ import { NotificationPrefsProvider } from "@/components/settings/notifications/n
 import { NotificationsBlocked } from "@/components/settings/notifications/notifications-blocked";
 import { ReminderTimeRow } from "@/components/settings/notifications/reminder-time-row";
 import { SlackDefaultsRow } from "@/components/settings/notifications/slack-defaults-row";
+import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-features";
 
 function NotificationsBody() {
   const { meta } = useNotificationPrefs();
+  const { slack } = useWorkspaceFeatures();
   return (
     <SkeletonScope loading={!meta.loaded}>
       <NotificationsBlocked />
-      <SlackDefaultsRow />
+      {slack ? <SlackDefaultsRow /> : null}
       <SettingsFrame.Card>
         <DesktopNotificationsRow />
         <ReminderTimeRow />
       </SettingsFrame.Card>
       <NoticesTable />
-      <p className="text-ink-faint text-xs leading-4">
-        Slack DM comes from the Avazal bot and only applies to urgent asks and
-        agent reports. Urgent DMs stay off until you turn them on.
-      </p>
+      {slack ? (
+        <p className="text-ink-faint text-xs leading-4">
+          Slack DM comes from the Avazal bot and only applies to urgent asks and
+          agent reports. Urgent DMs stay off until you turn them on.
+        </p>
+      ) : null}
     </SkeletonScope>
   );
 }

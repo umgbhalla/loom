@@ -99,7 +99,7 @@ export interface ConnectionsShape {
     member: Member,
     input: ConnectInput
   ) => Effect.Effect<Connection, KeyNotRecognised | AgentRejected>;
-  readonly list: (member: Member) => Effect.Effect<readonly Connection[]>;
+  readonly list: (holder: Holder) => Effect.Effect<readonly Connection[]>;
   readonly mark: (id: string, status: ConnectionStatus) => Effect.Effect<void>;
   readonly open: (
     organizationId: string,

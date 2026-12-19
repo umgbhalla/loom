@@ -1,3 +1,5 @@
+import { localApp } from "@/lib/site/local-app";
+
 export const SHORTCUT_SECTIONS = [
   "General",
   "Navigation",
@@ -70,7 +72,7 @@ const SHORTCUTS = {
   "input.focus": general("Jump to the message box", ["mod+i"]),
   "changeRequest.toggle": general("Request a change", ["mod+e"]),
   undo: general("Undo the last action", ["z"]),
-  "go.chat": navigation("Go to Slack", "g s"),
+  "go.chat": navigation(localApp ? "Go to Chat" : "Go to Slack", "g s"),
   "go.notifications": navigation("Go to Notifications", "g n"),
   "go.mail": navigation("Go to Email", "g m"),
   "go.calendar": navigation("Go to Calendar", "g l"),

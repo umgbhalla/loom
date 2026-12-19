@@ -1,7 +1,4 @@
-import {
-  type DraftModel,
-  DraftModelLive,
-} from "@avazal/ai/services/drafts/draft-model";
+import type { DraftModel } from "@avazal/ai/services/drafts/draft-model";
 import { TriggerDescriberLive } from "@avazal/ai/services/triggers/trigger-describer-live";
 import { TriggerLookupsLive } from "@avazal/ai/services/triggers/trigger-lookups-live";
 import { DescribeRateLimitLive } from "@avazal/ambient/services/describe-rate-limit";
@@ -10,6 +7,7 @@ import { ChatReadsLive } from "@avazal/chat/repositories/chat-reads";
 import { ChatDirectoryLive } from "@avazal/chat/repositories/members/chat-directory";
 import { ChatSurfaceReadsLive } from "@avazal/chat/repositories/surfaces/surfaces";
 import { Layer } from "effect";
+import { DraftModelConfigured } from "./ai-models";
 
 const LookupsLive = TriggerLookupsLive.pipe(
   Layer.provide(ChatSurfaceReadsLive),
@@ -26,4 +24,4 @@ export const triggerDescribeWith = <E, R>(
     DescribeRateLimitLive
   );
 
-export const TriggerDescribeLive = triggerDescribeWith(DraftModelLive);
+export const TriggerDescribeLive = triggerDescribeWith(DraftModelConfigured);

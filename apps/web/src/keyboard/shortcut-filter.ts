@@ -62,11 +62,12 @@ const passesFilter = (
 
 export const filteredSections = (
   filter: ShortcutFilter,
-  overrides: Keybindings
+  overrides: Keybindings,
+  shown: (id: ShortcutId) => boolean = () => true
 ) =>
   SHORTCUT_SECTIONS.map((section) => ({
     section,
-    ids: listedShortcuts(section).filter((id) =>
-      passesFilter(id, filter, overrides)
+    ids: listedShortcuts(section).filter(
+      (id) => shown(id) && passesFilter(id, filter, overrides)
     ),
   })).filter(({ ids }) => ids.length > 0);

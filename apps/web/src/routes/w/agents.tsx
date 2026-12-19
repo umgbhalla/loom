@@ -5,10 +5,12 @@ import { AgentsScreen } from "@/components/agents/agents-screen";
 import { useSessionUser } from "@/lib/auth/auth-session-actions";
 import { deviceCacheReady } from "@/lib/auth/get-session";
 import { queryClient } from "@/query-client";
+import { requireFeature } from "@/workspace-features/require-feature";
 
 export const Route = createFileRoute("/w/agents")({
   validateSearch: validateAgentsSearch,
   ssr: false,
+  beforeLoad: ({ context }) => requireFeature(context.session, "agents"),
   loader: async ({ cause, context }) => {
     if (context.session === "signedIn" && cause !== "stay") {
       await deviceCacheReady();
