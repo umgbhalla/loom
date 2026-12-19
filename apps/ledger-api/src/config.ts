@@ -15,6 +15,7 @@ const SHARED_KEYS: ReadonlySet<string> = new Set([
   "BUILD_REVISION",
   "CONTEXT_API_KEY",
   "DATA_KMS_KEY_ID",
+  "LOCAL_DATA_MASTER_KEY",
   "NODE_ENV",
   "TYPESAFE_API_KEY",
 ]);
