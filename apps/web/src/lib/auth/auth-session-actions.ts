@@ -13,16 +13,22 @@ interface SocialSignIn {
 export const signInWithGoogle = (
   callbackURL = currentPath(),
   { signIn }: SocialSignIn = authClient
-) =>
-  desktop
-    ? desktop.invoke("signIn", { flow: "signIn", returnTo: callbackURL })
-    : unwrap(
-        signIn.social({
-          provider: "google",
-          callbackURL,
-          errorCallbackURL: SIGN_IN_RESULT_PATH,
-        })
-      );
+) => {
+  if (import.meta.env.VITE_LOCAL_SIGN_IN === "true") {
+    window.location.assign("/w/chat");
+    return Promise.resolve();
+  }
+  if (desktop) {
+    return desktop.invoke("signIn", { flow: "signIn", returnTo: callbackURL });
+  }
+  return unwrap(
+    signIn.social({
+      provider: "google",
+      callbackURL,
+      errorCallbackURL: SIGN_IN_RESULT_PATH,
+    })
+  );
+};
 
 export const addAccount = () =>
   desktop

@@ -1,8 +1,10 @@
 import { Button } from "@avazal/ui/components/buttons/button";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentProps } from "react";
+import { LocalSignInForm } from "@/components/auth/local-sign-in-form";
 import { GoogleMark } from "@/components/brand/google-mark";
 import { startGoogleSignIn } from "@/errors/show-error-toast";
+import { localSignInEnabled } from "@/lib/auth/local-sign-in";
 
 export function GoogleSignInButton({
   className,
@@ -15,6 +17,9 @@ export function GoogleSignInButton({
   readonly label?: string;
   readonly onClick?: () => void;
 }) {
+  if (localSignInEnabled) {
+    return <LocalSignInForm className={className} />;
+  }
   return (
     <Button
       className={cn("inline-flex items-center gap-2", className)}
