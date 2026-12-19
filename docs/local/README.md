@@ -1,4 +1,4 @@
-# hearthloom local-first
+# loom local-first
 
 Goal: a fully local, single-machine build of this app (fork of charlietlamb/avazal)
 that needs no Google, no Slack, no AWS and no Docker. Remote infra comes later and must
