@@ -28,6 +28,13 @@ R4 Local UI never shows a Slack-required state: no "isn't switched on yet", no S
    no Connect Slack as the primary action. Slack connect stays available in settings
    only when Slack credentials are configured.
 R5 Realtime: a message sent by user A appears for user B without reload.
+R7 Provider is ack/echo: session operations return MessageUpserted etc. with generated
+   ids; the existing chat tables are the single source of truth. No second message store,
+   no sync/import loop pointed at itself.
+R8 Shared workspace is named by LOCAL_WORKSPACE_NAME (default "loom"), not "Local". Local
+   users are emailVerified; the synthetic @local.avazal address is never shown in UI.
+R9 Todos (work_items) and docs stay reachable for local users, or are hidden on purpose
+   and listed in REPORT.
 R6 scripts/local/local.sh sets CHAT_LOCAL=true. Cloud behaviour unchanged when unset.
 
 ## Acceptance (all must pass, show the evidence)
@@ -37,12 +44,19 @@ A2 Playwright on the local stack with two browser contexts (users "zeus" and "ad
    both land in the same workspace, see #general, A posts, B sees it live, B replies in
    thread, A gets a notification, DM between them works, search finds the message.
    Screenshots of each step saved under .e2e/local-chat-evidence/.
-A3 grep of the rendered pages in the A2 run: no "Slack" text in any primary empty state.
+A3 Sweep, not sample: drive every rail surface and every Settings page with nothing
+   connected; assert no Slack/Gmail/Google/GitHub/"bot" text and no skeleton that never
+   resolves (notifications pane included). Gate Slack copy behind the `slack` workspace
+   feature that lane shell adds (coordinate via local-first).
 A4 `bun run local:down && bun run local:up`; history is still there.
 A5 typecheck, `bunx ultracite check`, `bun run check:comments`, knip, and the tests of
    every package you touched pass.
 Use your own LOCAL_STATE_DIR and LOCAL_* ports (7xxx range) so you never disturb the
 owner's stack on 3050/3051/5450.
+
+## Order
+Lane store merges first with migration 0154. Rebase on local-first after it lands and
+regenerate your migration (drizzle) with the next number.
 
 ## Deliverable
 Commits on branch local/chat (worktree ~/hub/hearthloom.wt/chat), pushed to origin.

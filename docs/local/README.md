@@ -11,6 +11,9 @@ Run: `bun run local:up` (see scripts/local/local.sh). Sign-in: any username.
 |---|---|---|
 | A | [store.md](store.md): queues on Postgres, files on disk | local/store |
 | B | [chat.md](chat.md): native local chat, shared local workspace, no Slack prompts | local/chat |
+| C | [shell.md](shell.md): connector-based features, local route guard, prod build | local/shell |
+
+Merge order: store, then chat (rebase, renumber migration), then shell.
 
 Repo rules every lane follows: no code comments (scripts/comments/check.ts), Biome
 (ultracite), knip (no unused exports), effect-ts style of the surrounding code, tests next

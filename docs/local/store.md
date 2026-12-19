@@ -27,6 +27,12 @@ R2 `BLOB_BACKEND=fs` with `BLOB_DIR` selects a filesystem store for every S3 use
 R3 scripts/local/local.sh: only Postgres + the app processes; sets QUEUE_BACKEND=postgres,
    BLOB_BACKEND=fs, BLOB_DIR=.e2e/local/blobs. Remove minio/elasticmq/openjdk code and
    packages/testing/scripts/local-s3-bucket.ts. Existing .e2e/local data must keep working.
+R3b local.sh gets its OWN minimal env and stops sourcing scripts/e2e/stack-env.sh
+   stack_env/stack_ledger_env/stack_github_env. Remove the Gmail and GitHub fakes, Ledger
+   (its migrate, env, wait), DEV_SANDBOX, AGENTS_SCRIPTED_HARNESS, fake ANTHROPIC_*,
+   GOOGLE_*, GMAIL_*, SLACK_*, LINEAR_*, test values like MAIL_UNDO_SECONDS=5. Unset means
+   off; nothing is faked. Processes: postgres, server, web. Polling (1s) is enough;
+   LISTEN/NOTIFY optional.
 R4 No behaviour change when the env vars are unset (cloud path untouched).
 
 ## Acceptance (all must pass, show the evidence)
@@ -44,6 +50,9 @@ A5 `bun run typecheck`, `bunx ultracite check`, `bun run check:comments`, knip, 
    tests of every package you touched pass.
 Use your own LOCAL_STATE_DIR and LOCAL_* ports (6xxx range) so you never disturb the
 owner's stack on 3050/3051/5450.
+
+## Order
+You merge first. Your migration keeps number 0154; lane chat rebases after you.
 
 ## Deliverable
 Commits on branch local/store (worktree ~/hub/hearthloom.wt/store), pushed to origin.
