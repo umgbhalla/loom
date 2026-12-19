@@ -1,13 +1,5 @@
 import { summarizeCause } from "@avazal/crypto/log-redaction";
-import {
-  ChangeMessageVisibilityCommand,
-  DeleteMessageCommand,
-  type Message,
-  ReceiveMessageCommand,
-  SendMessageBatchCommand,
-  SendMessageCommand,
-  type SQSClient,
-} from "@aws-sdk/client-sqs";
+import type { Message, SQSClient } from "@aws-sdk/client-sqs";
 import {
   Array as Arr,
   Cause,
@@ -31,16 +23,15 @@ import {
   type JobQueueConfigShape,
   jobQueueConfig,
 } from "./job-queue-config";
-import { SqsClient } from "./sqs-client";
+import { QueueBackend } from "./queue-backend";
+import type { QueueTransport } from "./queue-transport";
+import { sqsTransportFor } from "./sqs-client";
 import {
-  batchEntries,
   deferUntilOf,
   groupOf,
   isFifoQueue,
   type OutgoingMessage,
   receiveCountOf,
-  receiveMessageInput,
-  sendMessageInput,
 } from "./sqs-messages";
 
 const MAX_VISIBILITY_SECONDS = 43_200;
@@ -96,7 +87,10 @@ export class JobQueue extends Context.Tag("@avazal/jobs/JobQueue")<
   JobQueueShape
 >() {}
 
-const sqs = <A>(reason: string, run: (signal: AbortSignal) => Promise<A>) =>
+const operation = <A>(
+  reason: string,
+  run: (signal: AbortSignal) => Promise<A>
+) =>
   Effect.tryPromise({
     try: run,
     catch: (cause) => new JobQueueError({ reason, cause }),
@@ -120,8 +114,8 @@ const visibilitySeconds = (duration: Duration.Duration) =>
     Math.max(MIN_DEFER_SECONDS, Math.ceil(Duration.toSeconds(duration)))
   );
 
-export const makeJobQueue = (
-  client: SQSClient,
+const makeQueue = (
+  transport: QueueTransport,
   config: JobQueueConfigShape
 ): Effect.Effect<JobQueueShape> =>
   Effect.gen(function* () {
@@ -135,34 +129,16 @@ export const makeJobQueue = (
     const groupOfMessage = (message: Message) => groupOf(fifo, message);
 
     const changeVisibility = (message: Message, seconds: number) =>
-      sqs("change visibility failed", (abortSignal) =>
-        client.send(
-          new ChangeMessageVisibilityCommand({
-            QueueUrl,
-            ReceiptHandle: message.ReceiptHandle,
-            VisibilityTimeout: seconds,
-          }),
-          { abortSignal }
-        )
+      operation("change visibility failed", (signal) =>
+        transport.changeVisibility(message, seconds, signal)
       );
 
     const remove = (message: Message) =>
-      sqs("delete failed", (abortSignal) =>
-        client.send(
-          new DeleteMessageCommand({
-            QueueUrl,
-            ReceiptHandle: message.ReceiptHandle,
-          }),
-          { abortSignal }
-        )
-      );
+      operation("delete failed", (signal) => transport.remove(message, signal));
 
     const send = (message: OutgoingMessage) =>
-      sqs("send failed", (abortSignal) =>
-        client.send(
-          new SendMessageCommand(sendMessageInput(QueueUrl, message)),
-          { abortSignal }
-        )
+      operation("send failed", (signal) =>
+        transport.send(message, signal)
       ).pipe(Effect.asVoid);
 
     const outgoing = (envelope: Envelope, now: number): OutgoingMessage => {
@@ -188,30 +164,23 @@ export const makeJobQueue = (
     const sendChunk = (envelopes: readonly Envelope[]) =>
       Effect.gen(function* () {
         const now = yield* Clock.currentTimeMillis;
-        const output = yield* sqs("send batch failed", (abortSignal) =>
-          client.send(
-            new SendMessageBatchCommand({
-              QueueUrl,
-              Entries: batchEntries(
-                QueueUrl,
-                envelopes.map((envelope) => outgoing(envelope, now))
-              ),
-            }),
-            { abortSignal }
+        const failed = yield* operation("send batch failed", (signal) =>
+          transport.sendBatch(
+            envelopes.map((envelope) => outgoing(envelope, now)),
+            signal
           )
         );
-        const failed = output.Failed ?? [];
         if (failed.length > 0) {
           return yield* new JobQueueError({
             reason: "send batch failed",
-            cause: failed.map((entry) => entry.Code),
+            cause: failed,
           });
         }
       });
 
     const enqueueBatch = (envelopes: readonly Envelope[]) =>
       Effect.forEach(Arr.chunksOf(envelopes, SEND_BATCH_SIZE), sendChunk, {
-        concurrency: SEND_BATCH_CONCURRENCY,
+        concurrency: transport.batchConcurrency ?? SEND_BATCH_CONCURRENCY,
         discard: true,
       });
 
@@ -224,12 +193,7 @@ export const makeJobQueue = (
         Effect.forever
       );
 
-    const receive = sqs("receive failed", (abortSignal) =>
-      client.send(new ReceiveMessageCommand(receiveMessageInput(config)), {
-        abortSignal,
-      })
-    ).pipe(
-      Effect.map((output) => output.Messages ?? []),
+    const receive = operation("receive failed", transport.receive).pipe(
       Effect.tap(() =>
         Effect.whenEffect(
           Effect.logInfo("job queue receive recovered"),
@@ -424,11 +388,14 @@ const MainQueueConfig = jobQueueConfig({
   concurrency: 10,
 });
 
+export const makeJobQueue = (client: SQSClient, config: JobQueueConfigShape) =>
+  makeQueue(sqsTransportFor(client)(config), config);
+
+export const configuredJobQueue = (config: JobQueueConfigShape) =>
+  Effect.flatMap(QueueBackend, (backend) => makeQueue(backend(config), config));
+
 export const JobQueueWith = (config: JobQueueConfigShape) =>
-  Layer.effect(
-    JobQueue,
-    Effect.flatMap(SqsClient, (client) => makeJobQueue(client, config))
-  );
+  Layer.effect(JobQueue, configuredJobQueue(config));
 
 export const JobQueueLive = Layer.unwrapEffect(
   Effect.map(MainQueueConfig, JobQueueWith)

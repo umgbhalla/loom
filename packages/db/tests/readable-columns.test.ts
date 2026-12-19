@@ -24,6 +24,11 @@ const ENUM = "enum or status tag";
 const CURSOR = "provider sync cursor";
 
 const READABLE: Readonly<Record<string, string>> = {
+  "queue_messages.queue": "queue name used to claim jobs",
+  "queue_messages.group_id": "opaque grouping key used to enforce FIFO order",
+  "queue_deduplication.queue": "queue name used to scope deduplication",
+  "queue_deduplication.deduplication_id":
+    "job identity used to suppress retries",
   "resource_access_requests.user_id": ID,
   "resource_access_requests.source_object_id":
     "opaque resource id for request deduplication",

@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { Client } from "pg";
@@ -153,28 +152,6 @@ export const persistTokenFailures = async (streak: {
     [streak.minutes, streak.failures]
   );
 };
-
-export const sweep = () =>
-  execFileSync(
-    "aws",
-    [
-      "--endpoint-url",
-      process.env.AWS_ENDPOINT_URL_SQS ?? "",
-      "--region",
-      "us-east-2",
-      "sqs",
-      "send-message",
-      "--queue-url",
-      process.env.MAIL_QUEUE_URL ?? "",
-      "--message-body",
-      '{"_tag":"SweepStale"}',
-      "--message-group-id",
-      "schedule",
-      "--message-deduplication-id",
-      `sweep-${Date.now()}`,
-    ],
-    { stdio: "ignore" }
-  );
 
 export const gmailControl = async (path: string, body?: unknown) => {
   const response = await fetch(`${process.env.E2E_GMAIL_CONTROL_URL}${path}`, {

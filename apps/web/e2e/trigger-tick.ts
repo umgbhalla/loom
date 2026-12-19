@@ -1,3 +1,5 @@
+import { enqueuePostgresMailJob } from "./mail-queue";
+
 const required = (name: string) => {
   const value = process.env[name];
   if (value === undefined || value === "") {
@@ -7,6 +9,12 @@ const required = (name: string) => {
 };
 
 export const tickTriggers = async () => {
+  const body = JSON.stringify({ _tag: "TriggerTick" });
+  const groupId = "trigger-tick";
+  const deduplicationId = `e2e-tick-${Date.now()}`;
+  if (enqueuePostgresMailJob(body, groupId, deduplicationId)) {
+    return;
+  }
   const response = await fetch(required("AWS_ENDPOINT_URL_SQS"), {
     method: "POST",
     headers: {
@@ -17,9 +25,9 @@ export const tickTriggers = async () => {
     },
     body: JSON.stringify({
       QueueUrl: required("MAIL_QUEUE_URL"),
-      MessageGroupId: "trigger-tick",
-      MessageDeduplicationId: `e2e-tick-${Date.now()}`,
-      MessageBody: JSON.stringify({ _tag: "TriggerTick" }),
+      MessageGroupId: groupId,
+      MessageDeduplicationId: deduplicationId,
+      MessageBody: body,
     }),
   });
   if (!response.ok) {

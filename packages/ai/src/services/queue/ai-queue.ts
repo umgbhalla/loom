@@ -1,10 +1,9 @@
-import { type JobQueueShape, makeJobQueue } from "@avazal/jobs";
+import { configuredJobQueue, type JobQueueShape } from "@avazal/jobs";
 import { dedupHash } from "@avazal/jobs/dedup-hash";
 import {
   type JobQueueConfigShape,
   jobQueueConfig,
 } from "@avazal/jobs/job-queue-config";
-import { SqsClient } from "@avazal/jobs/sqs-client";
 import { Transient } from "@avazal/schema/providers/errors";
 import { Array as Arr, Config, Context, Effect, Layer } from "effect";
 import {
@@ -48,10 +47,9 @@ export const AiQueueWith = (
   Layer.effect(
     AiQueue,
     Effect.gen(function* () {
-      const client = yield* SqsClient;
       return {
-        realtime: yield* makeJobQueue(client, config.realtime),
-        backfill: yield* makeJobQueue(client, config.backfill),
+        realtime: yield* configuredJobQueue(config.realtime),
+        backfill: yield* configuredJobQueue(config.backfill),
       };
     })
   );

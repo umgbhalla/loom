@@ -49,3 +49,34 @@ owner's stack on 3050/3051/5450.
 Commits on branch local/store (worktree ~/hub/hearthloom.wt/store), pushed to origin.
 End with `REPORT:` and a table of R1-R4/A1-A5 with pass/fail and the command or file that
 proves each.
+
+## Move data from an earlier local stack
+
+Keep the existing Postgres database, `master.key`, and `auth.secret`. The normal
+migration adds the queue tables. Local queue URLs identify queues in Postgres,
+and `BLOB_DIR` defaults to `$LOCAL_STATE_DIR/blobs`.
+
+If the earlier stack has stored objects or pending jobs, stop its app workers
+and copy its legacy storage before switching. Start only the old S3 and SQS
+endpoints against the copies. With the target Postgres running and its app
+workers stopped, set these variables and run the one-time import.
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | Target local Postgres database |
+| `LOCAL_DATA_MASTER_KEY` | Contents of the target state's existing `master.key` |
+| `BLOB_DIR` | Target state's `blobs` directory |
+| `LEGACY_S3_ENDPOINT` | Copied S3 service on loopback |
+| `LEGACY_S3_SECRET` | Contents of the earlier state's `s3.secret` |
+| `LEGACY_SQS_ENDPOINT` | Copied SQS service on loopback |
+
+```sh
+bun run db:migrate
+bun --cwd apps/server local:import-store
+```
+
+The import copies stored object bytes and metadata. It commits each queue
+delivery before removing it from the copied source. If delays or visibility
+leases leave pending deliveries, rerun after they expire. The import skips
+objects and message IDs already copied. Stop the copied endpoints before
+starting the new local stack with `bun run local:up`.

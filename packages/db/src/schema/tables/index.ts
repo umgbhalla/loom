@@ -48,3 +48,4 @@ export * from "../work-completion";
 export * from "../work-development";
 export * from "../work-documents";
 export * from "../work-items";
+export * from "./queue";

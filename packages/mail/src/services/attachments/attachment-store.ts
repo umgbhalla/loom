@@ -41,11 +41,17 @@ export interface ObjectBackend {
 }
 
 interface UploadGrants {
-  readonly holder: (
+  readonly issue: (
     key: AttachmentKey,
-    grant: string
-  ) => Effect.Effect<Option.Option<string>>;
-  readonly issue: (key: AttachmentKey, userId: string) => Effect.Effect<string>;
+    userId: string,
+    object: StoredObject
+  ) => Effect.Effect<string>;
+  readonly verify: (
+    key: AttachmentKey,
+    userId: string,
+    grant: string,
+    object: StoredObject
+  ) => Effect.Effect<boolean>;
 }
 
 export interface ObjectStorage {
@@ -67,6 +73,12 @@ export interface AttachmentStoreShape {
     actor: Session,
     key: AttachmentKey
   ) => Effect.Effect<void, ForeignAttachment>;
+  readonly downloadGrant?: (
+    actor: Session,
+    messageId: string,
+    index: number,
+    grant: string | null
+  ) => Effect.Effect<string | boolean>;
   readonly get: (
     key: AttachmentKey
   ) => Effect.Effect<Uint8Array, AttachmentMissing>;
@@ -136,7 +148,7 @@ export const makeAttachmentStore = ({
     const key = attachmentKey(actor.organizationId, id);
     return {
       attachment: { key, ...request },
-      url: uploadPath(id, yield* grants.issue(key, actor.userId)),
+      url: uploadPath(id, yield* grants.issue(key, actor.userId, request)),
       headers: { "Content-Type": request.contentType },
     };
   }, byOrganization);
@@ -148,8 +160,11 @@ export const makeAttachmentStore = ({
     file: UploadedFile
   ) {
     const key = attachmentKey(actor.organizationId, id);
-    const holder = yield* grants.holder(key, grant);
-    if (Option.getOrNull(holder) !== actor.userId) {
+    const valid = yield* grants.verify(key, actor.userId, grant, {
+      size: file.bytes.byteLength,
+      contentType: file.contentType,
+    });
+    if (!valid) {
       return yield* new UploadRefused({ key, reason: "grant" });
     }
     if (Option.isSome(yield* backend.head(key))) {

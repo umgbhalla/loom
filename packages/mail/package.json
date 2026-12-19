@@ -71,6 +71,7 @@
   },
   "dependencies": {
     "@avazal/access": "workspace:*",
+    "@avazal/blobs": "workspace:*",
     "@avazal/brand": "workspace:*",
     "@avazal/auth": "workspace:*",
     "@avazal/config": "workspace:*",

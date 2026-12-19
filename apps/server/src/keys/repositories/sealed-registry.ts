@@ -11,6 +11,7 @@ import {
   DocumentSealedBlobs,
   DocumentSealedTables,
 } from "@avazal/documents/repositories/sealed-registry";
+import { QueueMessages } from "@avazal/jobs/queue-body";
 import { LinearSealedTables } from "@avazal/linear/repositories/sealed-rows";
 import {
   MailSealedBlobs,
@@ -29,6 +30,7 @@ export const SealedTablesRegistry = sealedRegistry(
     ...AgentsSealedTables,
     ...AmbientSealedTables,
     ...LinearSealedTables,
+    QueueMessages,
   ],
   [...MailSealedBlobs, ...DocumentSealedBlobs, ArtifactObjects]
 );

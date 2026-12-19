@@ -2,7 +2,7 @@ import { orgScope } from "@avazal/crypto/scopes/scope";
 import { Cipher } from "@avazal/crypto/sealing/cipher";
 import type { SealedBlobs } from "@avazal/crypto/sealing/sealed-registry";
 import type { AttachmentKey } from "@avazal/schema/mail/content/attachment";
-import { Effect, Option } from "effect";
+import { Effect } from "effect";
 import type {
   ObjectBackend,
   ObjectStorage,
@@ -50,17 +50,17 @@ export const sealedStorage = (backend: ObjectBackend) =>
             Effect.map((sealed) => Buffer.from(sealed).toString("base64url")),
             Effect.orDie
           ),
-        holder: (key, grant) =>
+        verify: (key, userId, grant) =>
           cipher
             .open(
               grantAad(key),
               new Uint8Array(Buffer.from(grant, "base64url"))
             )
             .pipe(
-              Effect.map((userId) => Option.some(decoder.decode(userId))),
+              Effect.map((storedUser) => decoder.decode(storedUser) === userId),
               Effect.catchTags({
-                OpenError: () => Effect.succeedNone,
-                KeyDestroyed: () => Effect.succeedNone,
+                OpenError: () => Effect.succeed(false),
+                KeyDestroyed: () => Effect.succeed(false),
               }),
               Effect.orDie
             ),

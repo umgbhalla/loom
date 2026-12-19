@@ -1,4 +1,5 @@
-import { SqsClient } from "@avazal/jobs/sqs-client";
+import { QueueBackend } from "@avazal/jobs/queue-backend";
+import { sqsTransportFor } from "@avazal/jobs/sqs-client";
 import { testJobQueueConfig } from "@avazal/jobs/test-job-queue";
 import {
   makeTestQueue,
@@ -25,6 +26,10 @@ export const TestAiQueue = Layer.unwrapEffect(
     AiQueueWith({
       realtime: testJobQueueConfig(queues.realtime),
       backfill: { ...testJobQueueConfig(queues.backfill), concurrency: 1 },
-    }).pipe(Layer.provide(Layer.succeed(SqsClient, queues.realtime.client)))
+    }).pipe(
+      Layer.provide(
+        Layer.succeed(QueueBackend, sqsTransportFor(queues.realtime.client))
+      )
+    )
   )
 ).pipe(Layer.provideMerge(Resources));

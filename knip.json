@@ -12,6 +12,7 @@
         "vite.config.ts",
         "src/server/*.ts",
         "e2e/playwright.config.ts",
+        "e2e/local-store/{playwright.config.ts,*.spec.ts}",
         "e2e/global-setup.ts",
         "e2e/specs/**/*.spec.ts",
         "e2e/design.config.ts",

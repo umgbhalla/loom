@@ -7,7 +7,8 @@ import {
   shiftReport,
   takeShifts,
 } from "../layout-shift";
-import { gmailControl, sweep, threadRow } from "../support";
+import { sweep } from "../mail-queue";
+import { gmailControl, threadRow } from "../support";
 
 const calendarToggle = (page: Page, name: string) =>
   page.locator("[data-design=calendar-toggle]").filter({ hasText: name });

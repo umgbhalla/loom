@@ -1,9 +1,8 @@
-import { makeJobQueue, Outcome } from "@avazal/jobs";
+import { configuredJobQueue, Outcome } from "@avazal/jobs";
 import {
   type JobQueueConfigShape,
   jobQueueConfig,
 } from "@avazal/jobs/job-queue-config";
-import { SqsClient } from "@avazal/jobs/sqs-client";
 import type { OutboxId } from "@avazal/schema/mail/sending/outbox";
 import { Transient } from "@avazal/schema/providers/errors";
 import { Context, Duration, Effect, Layer, Schema } from "effect";
@@ -36,7 +35,7 @@ const decodeJob = Schema.decodeUnknown(OutboxJobJson);
 
 const make = (config: JobQueueConfigShape) =>
   Effect.gen(function* () {
-    const queue = yield* makeJobQueue(yield* SqsClient, config);
+    const queue = yield* configuredJobQueue(config);
 
     const deliverAfter = Effect.fn("OutboxQueue.deliverAfter")(
       function* (outboxId: OutboxId, delay: Duration.Duration) {

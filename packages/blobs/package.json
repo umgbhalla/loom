@@ -1,0 +1,24 @@
+{
+  "name": "@avazal/blobs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./file-system": "./src/file-system.ts",
+    "./signed-grant": "./src/signed-grant.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1"
+  },
+  "dependencies": {
+    "@avazal/crypto": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@avazal/testing": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

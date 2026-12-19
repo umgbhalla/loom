@@ -1,3 +1,8 @@
+import {
+  BlobMissing,
+  blobBackend,
+  fileSystem,
+} from "@avazal/blobs/file-system";
 import { attachmentsBucket, awsClient } from "@avazal/config";
 import { orgScope } from "@avazal/crypto/scopes/scope";
 import { Cipher } from "@avazal/crypto/sealing/cipher";
@@ -61,7 +66,8 @@ const failed = () =>
     reason: "Document content could not be stored or read",
   });
 const missingOrFailed = (cause: unknown) =>
-  cause instanceof FilesError && cause.code === "NotFound"
+  cause instanceof BlobMissing ||
+  (cause instanceof FilesError && cause.code === "NotFound")
     ? new DocumentNotFound()
     : failed();
 const aad = (key: string) => `document_content:${key}`;
@@ -86,9 +92,42 @@ const logFailure = (message: string) => (cause: Cause.Cause<unknown>) =>
   Effect.logWarning(message, cause).pipe(
     Effect.annotateLogs(storageFields(Cause.squash(cause)))
   );
-export const makeDocumentContentStore = (
-  files: Pick<Files, "upload" | "download" | "delete" | "list">
-) =>
+interface ContentFiles {
+  readonly delete: (
+    key: string,
+    options: { readonly retries: number; readonly signal: AbortSignal }
+  ) => Promise<void>;
+  readonly download: (
+    key: string,
+    options: {
+      readonly signal: AbortSignal;
+      readonly retries: number;
+    }
+  ) => Promise<{ readonly arrayBuffer: () => Promise<ArrayBuffer> }>;
+  readonly list: (options: {
+    readonly prefix: string;
+    readonly cursor?: string;
+    readonly limit: number;
+    readonly signal: AbortSignal;
+  }) => Promise<{
+    readonly items: readonly {
+      readonly key: string;
+      readonly lastModified?: number;
+    }[];
+    readonly cursor?: string;
+  }>;
+  readonly upload: (
+    key: string,
+    bytes: Uint8Array,
+    options: {
+      readonly contentType: string;
+      readonly signal: AbortSignal;
+      readonly retries: number;
+    }
+  ) => Promise<unknown>;
+}
+
+export const makeDocumentContentStore = (files: ContentFiles) =>
   Effect.gen(function* () {
     const cipher = yield* Cipher;
     return DocumentContentStore.of({
@@ -185,6 +224,9 @@ export const makeDocumentContentStore = (
 export const DocumentContentStoreLive = Layer.scoped(
   DocumentContentStore,
   Effect.gen(function* () {
+    if ((yield* blobBackend) === "fs") {
+      return yield* makeDocumentContentStore(yield* fileSystem);
+    }
     const bucket = yield* Config.string("DOCUMENTS_BUCKET").pipe(
       Config.orElse(() => attachmentsBucket)
     );

@@ -1,8 +1,11 @@
-import { AttachmentStore } from "@avazal/mail/services/attachments/attachment-store";
+import {
+  AttachmentStore,
+  type AttachmentStoreShape,
+} from "@avazal/mail/services/attachments/attachment-store";
 import { ReceivedAttachments } from "@avazal/mail/services/attachments/received-attachments";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { attachmentKey } from "@avazal/schema/mail/content/attachment";
-import { CurrentMember } from "@avazal/schema/principal";
+import { CurrentMember, type Session } from "@avazal/schema/principal";
 import {
   HttpApiBuilder,
   HttpApiError,
@@ -18,6 +21,37 @@ import {
 import { attachmentsTooLarge, gmailFailures } from "./provider-errors";
 
 const OCTET_STREAM = "application/octet-stream";
+
+const signedDownload = (
+  grant: NonNullable<AttachmentStoreShape["downloadGrant"]>,
+  member: Session,
+  messageId: string,
+  index: number
+) =>
+  Effect.gen(function* () {
+    const request = yield* HttpServerRequest.HttpServerRequest;
+    const url = new URL(request.url, "http://localhost");
+    const result = yield* grant(
+      member,
+      messageId,
+      index,
+      url.searchParams.get("grant")
+    );
+    if (typeof result === "string") {
+      url.searchParams.set("grant", result);
+      return HttpServerResponse.empty({
+        status: 307,
+        headers: {
+          location: `${url.pathname}${url.search}`,
+          "cache-control": "private, no-store",
+        },
+      });
+    }
+    if (!result) {
+      return yield* new HttpApiError.NotFound();
+    }
+    return;
+  });
 
 export const AttachmentsApiLive = HttpApiBuilder.group(
   AvazalApi,
@@ -75,8 +109,20 @@ export const AttachmentsApiLive = HttpApiBuilder.group(
         )
         .handle("download", ({ path }) =>
           Effect.gen(function* () {
+            const member = yield* CurrentMember;
+            const redirect = store.downloadGrant
+              ? yield* signedDownload(
+                  store.downloadGrant,
+                  member,
+                  path.messageId,
+                  path.index
+                )
+              : undefined;
+            if (redirect) {
+              return redirect;
+            }
             const found = yield* received.download(
-              yield* CurrentMember,
+              member,
               path.messageId,
               path.index
             );
@@ -87,7 +133,9 @@ export const AttachmentsApiLive = HttpApiBuilder.group(
             return HttpServerResponse.uint8Array(bytes, {
               contentType,
               headers: {
-                "cache-control": "private, max-age=300",
+                "cache-control": store.downloadGrant
+                  ? "private, no-store"
+                  : "private, max-age=300",
                 "content-disposition": contentDisposition(
                   "attachment",
                   filename

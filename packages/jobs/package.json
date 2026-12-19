@@ -8,6 +8,8 @@
     "./dedup-hash": "./src/dedup-hash.ts",
     "./enqueuer": "./src/enqueuer.ts",
     "./job-queue-config": "./src/job-queue-config.ts",
+    "./queue-body": "./src/queue-body.ts",
+    "./queue-backend": "./src/queue-backend.ts",
     "./retry-enqueue": "./src/retry-enqueue.ts",
     "./sqs-client": "./src/sqs-client.ts",
     "./test-job-queue": "./src/test-job-queue.ts"
@@ -19,7 +21,10 @@
   "dependencies": {
     "@avazal/config": "workspace:*",
     "@avazal/crypto": "workspace:*",
+    "@avazal/db": "workspace:*",
+    "@avazal/db-client": "workspace:*",
     "@aws-sdk/client-sqs": "catalog:",
+    "drizzle-orm": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {

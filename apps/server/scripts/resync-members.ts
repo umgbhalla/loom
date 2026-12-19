@@ -3,11 +3,13 @@ import { Database, DatabaseLive } from "@avazal/db/client";
 import { chatMember, chatWorkspace } from "@avazal/db/schema";
 import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { JobQueueLive } from "@avazal/jobs";
-import { SqsClientLive } from "@avazal/jobs/sqs-client";
+import { QueueBackendLive } from "@avazal/jobs/queue-backend";
 import { toWorkspaceId } from "@avazal/schema/chat/ids";
 import { BunRuntime } from "@effect/platform-bun";
 import { and, count, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { Console, Effect, Layer } from "effect";
+
+const DbLive = DatabaseLive.pipe(Layer.provide(DatabaseConfigLive));
 
 const apply = process.argv.includes("--apply");
 
@@ -64,8 +66,11 @@ const program = Effect.gen(function* () {
 });
 
 const ScriptLive = Layer.mergeAll(
-  DatabaseLive.pipe(Layer.provide(DatabaseConfigLive)),
-  ChatJobsLive.pipe(Layer.provide(JobQueueLive), Layer.provide(SqsClientLive))
+  DbLive,
+  ChatJobsLive.pipe(
+    Layer.provide(JobQueueLive),
+    Layer.provide(QueueBackendLive.pipe(Layer.provide(DbLive)))
+  )
 );
 
 BunRuntime.runMain(program.pipe(Effect.provide(ScriptLive)));

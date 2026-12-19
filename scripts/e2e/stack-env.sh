@@ -170,7 +170,7 @@ wait_slack_fake() {
 }
 
 wait_server() {
-  wait_for "server" "curl -sf -m 10 $AUTH_SERVER_URL/healthz >/dev/null" 60
+  wait_for "server" "curl -sf -m 10 $AUTH_SERVER_URL/healthz >/dev/null" "${1:-60}"
 }
 
 wait_web() {

@@ -1,6 +1,6 @@
-import { execFileSync } from "node:child_process";
 import { scopesFor } from "@avazal/schema/providers/capability";
 import type { Page } from "@playwright/test";
+import { sweep } from "../../../e2e/mail-queue";
 import {
   CHAT_SIDEBAR,
   type Interaction,
@@ -54,28 +54,6 @@ const seedEvents = async () => {
     }
   }
 };
-
-const sweep = () =>
-  execFileSync(
-    "aws",
-    [
-      "--endpoint-url",
-      process.env.AWS_ENDPOINT_URL_SQS ?? "",
-      "--region",
-      "us-east-2",
-      "sqs",
-      "send-message",
-      "--queue-url",
-      process.env.MAIL_QUEUE_URL ?? "",
-      "--message-body",
-      '{"_tag":"SweepStale"}',
-      "--message-group-id",
-      "schedule",
-      "--message-deduplication-id",
-      `sweep-${Date.now()}`,
-    ],
-    { stdio: "ignore" }
-  );
 
 const eventsShown = async (page: Page) => {
   await page.goto("/w/calendar", { timeout: STEP_MS });

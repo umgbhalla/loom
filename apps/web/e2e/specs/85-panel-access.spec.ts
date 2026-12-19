@@ -1,5 +1,6 @@
 import { scopesFor } from "@avazal/schema/providers/capability";
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { sweep } from "../mail-queue";
 import {
   addTeammate,
   grantsOf,
@@ -7,7 +8,7 @@ import {
   PASSWORD,
   themedShots,
 } from "../share";
-import { gmailControl, stackQuery, sweep, threadRow } from "../support";
+import { gmailControl, stackQuery, threadRow } from "../support";
 
 const STAMP = Date.now();
 const PRIMARY = process.env.E2E_GMAIL_OWNER ?? "olive@northwind.example";

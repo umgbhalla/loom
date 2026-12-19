@@ -6,7 +6,8 @@ import {
 import { Effect, Layer } from "effect";
 import { JobQueueWith } from "./job-queue";
 import type { JobQueueConfigShape } from "./job-queue-config";
-import { SqsClient } from "./sqs-client";
+import { QueueBackend } from "./queue-backend";
+import { sqsTransportFor } from "./sqs-client";
 
 export const testJobQueueConfig = (
   queue: TestQueueShape
@@ -22,7 +23,7 @@ export const testJobQueueConfig = (
 export const TestJobQueue = Layer.unwrapEffect(
   Effect.map(TestQueue, (queue) =>
     JobQueueWith(testJobQueueConfig(queue)).pipe(
-      Layer.provide(Layer.succeed(SqsClient, queue.client))
+      Layer.provide(Layer.succeed(QueueBackend, sqsTransportFor(queue.client)))
     )
   )
 ).pipe(Layer.provideMerge(TestQueueLive));

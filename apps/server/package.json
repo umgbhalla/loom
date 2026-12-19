@@ -39,10 +39,12 @@
     "bench:slack-burst": "bun scripts/perf/bench-slack-burst.ts",
     "bench:slack-webhook": "bun scripts/perf/bench-slack-webhook.ts",
     "keys:restore-drill": "bun scripts/keys/restore-drill.ts",
+    "local:import-store": "bun scripts/import-local-store.ts",
     "keys:rotate": "bun scripts/keys/rotate.ts"
   },
   "dependencies": {
     "@avazal/asks": "workspace:*",
+    "@avazal/blobs": "workspace:*",
     "@avazal/brand": "workspace:*",
     "@avazal/jev": "workspace:*",
     "@avazal/access": "workspace:*",
@@ -89,6 +91,7 @@
   "devDependencies": {
     "@avazal/fakes": "workspace:*",
     "@avazal/testing": "workspace:*",
+    "@aws-sdk/client-s3": "catalog:",
     "@aws-sdk/client-sqs": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",

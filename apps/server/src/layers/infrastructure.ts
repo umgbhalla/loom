@@ -9,7 +9,7 @@ import { EmailConfigLive } from "@avazal/email/config";
 import { GmailConfigLive } from "@avazal/gmail/config";
 import { GmailQuotaLive } from "@avazal/gmail/transport/quota";
 import { JobQueueLive } from "@avazal/jobs";
-import { SqsClientLive } from "@avazal/jobs/sqs-client";
+import { QueueBackendLive } from "@avazal/jobs/queue-backend";
 import { LinearConfigLive } from "@avazal/linear/linear-config";
 import { SlackConfigLive } from "@avazal/slack/config";
 import { FetchHttpClient } from "@effect/platform";
@@ -38,7 +38,7 @@ const BaseInfrastructureLive = Layer.mergeAll(
   DevSandboxLive,
   SlackConfigLive,
   DueWakesLive
-).pipe(Layer.provideMerge(SqsClientLive));
+).pipe(Layer.provideMerge(QueueBackendLive.pipe(Layer.provide(DataLive))));
 
 export const InfrastructureLive = BrandLookupLive.pipe(
   Layer.provideMerge(BaseInfrastructureLive)

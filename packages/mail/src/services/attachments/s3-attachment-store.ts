@@ -1,3 +1,4 @@
+import { blobBackend } from "@avazal/blobs/file-system";
 import { attachmentsBucket, awsClient } from "@avazal/config";
 import type { AttachmentKey } from "@avazal/schema/mail/content/attachment";
 import {
@@ -17,6 +18,7 @@ import {
   makeAttachmentStore,
   type ObjectBackend,
 } from "./attachment-store";
+import { fsAttachmentStore } from "./fs-attachment-store";
 
 const AttachmentsConfig = Config.all({
   bucket: attachmentsBucket,
@@ -93,6 +95,9 @@ export const s3AttachmentStore = (client: S3Client, bucket: string) =>
 export const AttachmentStoreLive = Layer.scoped(
   AttachmentStore,
   Effect.gen(function* () {
+    if ((yield* blobBackend) === "fs") {
+      return yield* fsAttachmentStore;
+    }
     const config = yield* AttachmentsConfig;
     const client = yield* Effect.acquireRelease(
       Effect.sync(() => new S3Client(config.client)),
