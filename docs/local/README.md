@@ -15,6 +15,11 @@ Run: `bun run local:up` (see scripts/local/local.sh). Sign-in: any username.
 
 Merge order: store, then chat (rebase, renumber migration), then shell.
 
+Machine rule: lanes run on hyperion only (~/hub/loom.wt/<lane>), never on nemesis (the
+owner's laptop; three lanes there forced a restart on 2026-12-19). On hyperion: run
+heavy commands under `nice -n 10`, full typecheck with `--concurrency=2`, Playwright with
+one worker, at most one local stack per lane, and stop your stack when not testing.
+
 Repo rules every lane follows: no code comments (scripts/comments/check.ts), Biome
 (ultracite), knip (no unused exports), effect-ts style of the surrounding code, tests next
 to the code they cover. Bun here is 1.4.3; packages/search zoneAbbreviation test fails on
