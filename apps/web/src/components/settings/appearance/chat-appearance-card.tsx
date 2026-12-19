@@ -6,6 +6,7 @@ import type {
 } from "@avazal/schema/chat/messages/saved";
 import { Switch } from "@avazal/ui/components/inputs/switch";
 import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
+import { useSlackConnector } from "@/chat/connect/use-slack-connector";
 import { OptionSelectRow } from "@/components/settings/forms/option-select-row";
 import { SettingsControlRow } from "@/components/settings/layout/settings-control-row";
 
@@ -41,8 +42,9 @@ export function ChatAppearanceCard({
   readonly onChange: (patch: ChatPreferencesPatch) => void;
   readonly preferences: ChatPreferences;
 }) {
+  const { showSlack } = useSlackConnector();
   return (
-    <SettingsFrame.Card title="Slack">
+    <SettingsFrame.Card title={showSlack ? "Slack" : "Chat"}>
       <OptionSelectRow
         label={(value) => (value === "compact" ? "Compact" : "Comfortable")}
         name="Message density"
@@ -67,14 +69,18 @@ export function ChatAppearanceCard({
         value={preferences.names}
       />
       <OptionSelectRow
-        label={(value) => SORT_LABELS[value]}
+        label={(value) =>
+          value === "slack" && !showSlack ? "Default" : SORT_LABELS[value]
+        }
         name="Sort conversations"
         onChange={(sidebarSort) => onChange({ sidebarSort })}
         options={["slack", "alphabetical", "recent"]}
         value={preferences.sidebarSort}
       />
       <OptionSelectRow
-        label={(value) => SHOW_LABELS[value]}
+        label={(value) =>
+          value === "slack" && !showSlack ? "Default" : SHOW_LABELS[value]
+        }
         name="Show in sidebar"
         onChange={(sidebarFilter) => onChange({ sidebarFilter })}
         options={["slack", "all", "active", "unreads"]}

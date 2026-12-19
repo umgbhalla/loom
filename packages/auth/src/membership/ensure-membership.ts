@@ -21,7 +21,7 @@ import {
   workspaceName,
 } from "./membership-plan";
 
-interface MembershipApi {
+export interface MembershipApi {
   readonly addMember: (input: {
     readonly body: {
       readonly organizationId: string;
@@ -42,7 +42,7 @@ interface MembershipApi {
 
 const LOCK_HOLDERS = Effect.unsafeMakeSemaphore(3);
 
-const withLockSlot = <A>(work: () => Promise<A>): Promise<A> =>
+export const withLockSlot = <A>(work: () => Promise<A>): Promise<A> =>
   runUnwrapped(
     LOCK_HOLDERS.withPermits(1)(
       Effect.tryPromise({ try: work, catch: (cause) => cause })

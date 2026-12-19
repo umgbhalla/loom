@@ -23,6 +23,7 @@ export type ChatDisconnected = typeof ChatDisconnected.Type;
 
 export const ChatProviders = Schema.Struct({
   connectable: Schema.Array(ChatProviderId),
+  local: Schema.optional(Schema.Boolean),
 });
 export type ChatProviders = typeof ChatProviders.Type;
 

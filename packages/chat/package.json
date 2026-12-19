@@ -47,6 +47,7 @@
     "./repositories/chat-reads": "./src/repositories/chat-reads.ts",
     "./repositories/chat-store": "./src/repositories/chat-store.ts",
     "./repositories/db/importable": "./src/repositories/db/importable.ts",
+    "./repositories/db/rows": "./src/repositories/db/rows.ts",
     "./repositories/db/viewer": "./src/repositories/db/viewer.ts",
     "./repositories/members/affinity": "./src/repositories/members/affinity.ts",
     "./repositories/hydrate/hydrate": "./src/repositories/hydrate/hydrate.ts",

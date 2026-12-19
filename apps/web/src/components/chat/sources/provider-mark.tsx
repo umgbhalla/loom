@@ -1,4 +1,5 @@
 import type { ChatProviderId } from "@avazal/schema/chat/ids";
+import { ChatsCircleIcon } from "@phosphor-icons/react";
 import type { SVGProps } from "react";
 
 type MarkProps = SVGProps<SVGSVGElement>;
@@ -53,6 +54,7 @@ const MARKS: Record<ChatProviderId, (props: MarkProps) => React.JSX.Element> = {
   slack: SlackMark,
   teams: TeamsMark,
   sandbox: SlackMark,
+  local: (props) => <ChatsCircleIcon {...props} />,
 };
 
 export function ProviderMark({

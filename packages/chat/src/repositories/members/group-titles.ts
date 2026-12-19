@@ -1,6 +1,7 @@
 import type { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { chatConversationMember, chatMember } from "@avazal/db/schema";
 import type { Conversation } from "@avazal/schema/chat/chat";
+import { toExternalId } from "@avazal/schema/chat/ids";
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { Effect } from "effect";
 import { groupTitle } from "../../domain/members/group-title";
@@ -8,7 +9,8 @@ import type { Db } from "../db/tx";
 import { ChatMembers } from "../sealing/sealed-tables";
 
 const needsTitle = (conversation: Conversation) =>
-  conversation.kind === "group" && conversation.name === null;
+  (conversation.kind === "group" && conversation.name === null) ||
+  (conversation.kind === "dm" && conversation.dmMemberId === null);
 
 export const titleGroups = (
   db: Db,
@@ -51,16 +53,22 @@ export const titleGroups = (
       yield* sealed.open(ChatMembers, rows),
       (row) => row.conversationId
     );
-    return conversations.map((conversation) =>
-      needsTitle(conversation)
-        ? {
-            ...conversation,
-            name: groupTitle(
-              (names.get(conversation.id) ?? []).map((row) => row.name)
-            ),
-          }
-        : conversation
-    );
+    return conversations.map((conversation) => {
+      if (!needsTitle(conversation)) {
+        return conversation;
+      }
+      const others = names.get(conversation.id) ?? [];
+      if (conversation.kind === "dm") {
+        const [other] = others;
+        return other
+          ? { ...conversation, dmMemberId: toExternalId(other.externalId) }
+          : conversation;
+      }
+      return {
+        ...conversation,
+        name: groupTitle(others.map((row) => row.name)),
+      };
+    });
   });
 
 export const titleGroup = (

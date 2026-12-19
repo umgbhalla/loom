@@ -120,14 +120,19 @@ const placeGroups = ({
   readonly open: ReturnType<typeof useOpenTab>;
   readonly sidebars: readonly (SidebarPage | undefined)[];
 }): readonly CommandMenuGroup[] => [
-  chatViewsGroup((id) => {
-    const view = chatCommandView(id);
-    if (view !== null) {
-      navigate({ to: "/w/chat", search: searchFor(view) }).catch(
-        () => undefined
-      );
-    }
-  }),
+  chatViewsGroup(
+    (id) => {
+      const view = chatCommandView(id);
+      if (view !== null) {
+        navigate({ to: "/w/chat", search: searchFor(view) }).catch(
+          () => undefined
+        );
+      }
+    },
+    connections.some(({ workspace }) => workspace.provider === "local")
+      ? "Chat"
+      : "Slack"
+  ),
   ...connections.flatMap((connection, index) => {
     const sidebar = sidebars[index];
     const directory = hasDirectory(connection.workspace.capabilities)

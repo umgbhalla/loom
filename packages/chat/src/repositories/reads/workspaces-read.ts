@@ -94,7 +94,10 @@ export const workspacesRead =
                 role: row.role,
               }),
             },
-            sync: progress.get(row.account.id) ?? null,
+            sync:
+              row.workspace.provider === "local"
+                ? null
+                : (progress.get(row.account.id) ?? null),
           })
         );
     }).pipe(Effect.withSpan("ChatReads.workspaces"));

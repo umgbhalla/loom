@@ -10,7 +10,11 @@ import type {
   FeaturedWorkflow,
   FeaturedWorkflowCommand,
 } from "@avazal/schema/chat/featured-workflows";
-import type { ChatProviderId, ExternalId } from "@avazal/schema/chat/ids";
+import type {
+  ChatProviderId,
+  ChatWorkspaceId,
+  ExternalId,
+} from "@avazal/schema/chat/ids";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import type { ProfilePhotoRequest } from "@avazal/schema/chat/profile-photo";
 import type {
@@ -161,11 +165,11 @@ export interface ChatSession {
   readonly invite: (
     conversationId: ExternalId,
     memberIds: readonly ExternalId[]
-  ) => Write<void>;
+  ) => Write<readonly ChatChange[]>;
   readonly kick: (
     conversationId: ExternalId,
     memberId: ExternalId
-  ) => Write<void>;
+  ) => Write<readonly ChatChange[]>;
   readonly lifecycle: (
     conversationId: ExternalId,
     action: ConversationLifecycle
@@ -313,6 +317,11 @@ export interface BotInspection {
   readonly scopes: readonly string[];
 }
 
+export interface ChatSessionScope {
+  readonly organizationId: string;
+  readonly workspaceId: ChatWorkspaceId;
+}
+
 export interface ChatProviderShape {
   readonly act: (request: AppActionRequest) => Write<readonly ChatChange[]>;
   readonly connectInvites?: (
@@ -347,7 +356,8 @@ export interface ChatProviderShape {
   readonly session: (
     token: Redacted.Redacted,
     self?: ExternalId,
-    plan?: PostingPlan
+    plan?: PostingPlan,
+    scope?: ChatSessionScope
   ) => ChatSession;
   readonly tokenless: boolean;
   readonly verify: (

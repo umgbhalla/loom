@@ -1,3 +1,4 @@
+import { isLocalUsernameEmail } from "@avazal/schema/local-username";
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -83,7 +84,9 @@ export function AccountMenuItems({
       <DropdownMenuItem onClick={startSignOut}>
         <AccountSignOutIcon />
         <span className="shrink-0">Sign out</span>
-        {user === null ? null : <span className={MENU_HINT}>{user.email}</span>}
+        {user === null || isLocalUsernameEmail(user.email) ? null : (
+          <span className={MENU_HINT}>{user.email}</span>
+        )}
       </DropdownMenuItem>
     </>
   );

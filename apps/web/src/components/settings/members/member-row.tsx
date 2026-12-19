@@ -2,6 +2,7 @@ import {
   type OrganizationRole,
   parseOrganizationRole,
 } from "@avazal/schema/access/org-permissions";
+import { isLocalUsernameEmail } from "@avazal/schema/local-username";
 import { List } from "@avazal/ui/components/list/list";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { MemberRoleSelect } from "@/components/settings/members/member-role-select";
@@ -30,7 +31,8 @@ export function MemberRow({
     myRole,
     target: { role, userId: member.userId },
   });
-  const name = member.user.name || member.user.email;
+  const local = isLocalUsernameEmail(member.user.email);
+  const name = local ? member.user.name : member.user.name || member.user.email;
   return (
     <List.Row>
       <ContactAvatar
@@ -47,11 +49,13 @@ export function MemberRow({
             <span className="pl-1.5 text-ink-faint text-xs leading-4">You</span>
           ) : null}
         </List.Title>
-        <List.Description>
-          <span className="block truncate text-ink-muted">
-            {member.user.email}
-          </span>
-        </List.Description>
+        {local ? null : (
+          <List.Description>
+            <span className="block truncate text-ink-muted">
+              {member.user.email}
+            </span>
+          </List.Description>
+        )}
       </List.Content>
       <SettingsLane kind="control">
         <div className="flex items-center gap-1">

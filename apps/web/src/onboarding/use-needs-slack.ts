@@ -7,6 +7,7 @@ export function useNeedsSlack(enabled: boolean) {
   const workspaces = useQuery({ ...workspacesQuery, enabled });
   return (
     enabled &&
+    providers.data?.local !== true &&
     providers.data?.connectable.includes(CONNECTABLE) === true &&
     workspaces.data?.length === 0
   );

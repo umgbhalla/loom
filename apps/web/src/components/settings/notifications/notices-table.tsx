@@ -14,18 +14,17 @@ import {
 } from "@/components/settings/notifications/notice-rows";
 import { useNotificationPrefs } from "@/components/settings/notifications/notification-prefs-context";
 
-const BLOCKS: readonly DataBlock<NoticeRow>[] = NOTICE_GROUPS.map(
-  ({ rows, title }) => ({
+const blocksOf = (showSlack: boolean): readonly DataBlock<NoticeRow>[] =>
+  NOTICE_GROUPS.map(({ rows, title }) => ({
     _tag: "Group",
     key: title,
     rows,
     header: (
       <span className="flex h-8 w-full items-center bg-soft px-3 font-medium text-ink-secondary text-xs leading-4">
-        {title}
+        {!showSlack && title === "Slack" ? "Chat" : title}
       </span>
     ),
-  })
-);
+  }));
 
 const CHANNEL_COLUMNS: readonly {
   readonly channel: NoticeChannel;
@@ -38,7 +37,7 @@ const CHANNEL_COLUMNS: readonly {
   { channel: "slackDm", header: "Slack DM", width: 96 },
 ];
 
-export function NoticesTable() {
+export function NoticesTable({ showSlack }: { readonly showSlack: boolean }) {
   const { actions, state } = useNotificationPrefs();
   const columns: readonly DataColumn<NoticeRow>[] = [
     {
@@ -50,7 +49,9 @@ export function NoticesTable() {
         </span>
       ),
     },
-    ...CHANNEL_COLUMNS.map(
+    ...CHANNEL_COLUMNS.filter(
+      ({ channel }) => showSlack || channel === "desktop" || channel === "inApp"
+    ).map(
       ({ channel, header, width }): DataColumn<NoticeRow> => ({
         id: channel,
         header,
@@ -72,10 +73,10 @@ export function NoticesTable() {
   ];
   return (
     <DataTable<NoticeRow>
-      body={BLOCKS}
+      body={blocksOf(showSlack)}
       columns={columns}
       label="Notifications"
-      minWidth={560}
+      minWidth={showSlack ? 560 : 320}
       rowKey={(row) => row.kind}
       variant="contained"
     />

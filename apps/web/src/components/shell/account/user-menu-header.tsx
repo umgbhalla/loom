@@ -1,3 +1,4 @@
+import { isLocalUsernameEmail } from "@avazal/schema/local-username";
 import { AccountMenuHeader } from "@/components/shell/account/account-menu-header";
 import type { SidebarUserInfo } from "@/components/shell/account/account-menu-items";
 import { useWorkspaces } from "@/components/shell/account/use-workspaces";
@@ -16,7 +17,9 @@ export function UserMenuHeader({
       detail={workspace}
       email={user.email}
       image={user.image ?? null}
-      name={user.name || user.email}
+      name={
+        isLocalUsernameEmail(user.email) ? user.name : user.name || user.email
+      }
     />
   );
 }

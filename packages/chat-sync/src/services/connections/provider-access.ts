@@ -60,6 +60,9 @@ export const ProviderAccessLive = Layer.effect(
       ) => Effect.Effect<A, E>
     ) =>
       Effect.gen(function* () {
+        if (workspace.provider === "local") {
+          return Option.none<A>();
+        }
         const chatProvider = yield* provider(workspace.provider);
         const token = yield* providerToken(tokens, chatProvider, accountId);
         return Option.some(

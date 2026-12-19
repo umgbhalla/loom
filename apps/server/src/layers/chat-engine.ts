@@ -105,7 +105,7 @@ const SocketModeLive = Layer.scopedDiscard(
 export const ChatEngineLive = SocketModeLive.pipe(
   Layer.provideMerge(SlackInteractionsRouteLive),
   Layer.provideMerge(ChatSyncLive),
-  Layer.provide(
+  Layer.provideMerge(
     IngestAnnouncementsLive.pipe(
       Layer.provide(
         Layer.mergeAll(

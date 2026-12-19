@@ -250,6 +250,9 @@ export const ChatChannelsLive = Layer.effect(
           )
         );
         yield* store.apply(writer.workspaceId, changes);
+        if (writer.provider.provider === "local") {
+          return;
+        }
         yield* importSettings
           .setChannel(
             toWorkspaceId(reachable.conversation.workspaceId),

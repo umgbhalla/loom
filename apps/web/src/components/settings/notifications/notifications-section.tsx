@@ -1,5 +1,6 @@
 import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import { useSlackConnector } from "@/chat/connect/use-slack-connector";
 import { SettingsSection } from "@/components/settings/layout/settings-section";
 import { DesktopNotificationsRow } from "@/components/settings/notifications/desktop-notifications-row";
 import { NoticesTable } from "@/components/settings/notifications/notices-table";
@@ -11,19 +12,22 @@ import { SlackDefaultsRow } from "@/components/settings/notifications/slack-defa
 
 function NotificationsBody() {
   const { meta } = useNotificationPrefs();
+  const { showSlack } = useSlackConnector();
   return (
     <SkeletonScope loading={!meta.loaded}>
       <NotificationsBlocked />
-      <SlackDefaultsRow />
+      {showSlack ? <SlackDefaultsRow /> : null}
       <SettingsFrame.Card>
         <DesktopNotificationsRow />
         <ReminderTimeRow />
       </SettingsFrame.Card>
-      <NoticesTable />
-      <p className="text-ink-faint text-xs leading-4">
-        Slack DM comes from the Avazal bot and only applies to urgent asks and
-        agent reports. Urgent DMs stay off until you turn them on.
-      </p>
+      <NoticesTable showSlack={showSlack} />
+      {showSlack ? (
+        <p className="text-ink-faint text-xs leading-4">
+          Slack DM comes from the Avazal bot and only applies to urgent asks and
+          agent reports. Urgent DMs stay off until you turn them on.
+        </p>
+      ) : null}
     </SkeletonScope>
   );
 }

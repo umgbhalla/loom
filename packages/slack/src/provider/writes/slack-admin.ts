@@ -225,13 +225,13 @@ export const makeAdmin = (deps: AdminDeps): AdminMethods => {
         "conversations.invite",
         { channel: conversationId, users: ids.join(",") },
         ALREADY_IN
-      ),
+      ).pipe(Effect.as([])),
     kick: (conversationId, memberId) =>
       writeVoid(
         "conversations.kick",
         { channel: conversationId, user: memberId },
         NOT_IN
-      ),
+      ).pipe(Effect.as([])),
     listUsergroups: () =>
       Effect.map(
         read(

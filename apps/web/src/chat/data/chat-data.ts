@@ -28,6 +28,7 @@ export interface ChatData {
   readonly detail: ConversationDetail | null;
   readonly emoji: readonly ChatEmoji[];
   readonly linking: boolean;
+  readonly local?: boolean;
   readonly messages: Slot<MessagePage>;
   readonly older: OlderMessages;
   readonly sidebar: Slot<SidebarPage>;

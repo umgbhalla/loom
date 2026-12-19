@@ -67,10 +67,12 @@ export interface SlackOAuthConfig extends OAuthProviderCredentials {
 }
 
 export interface AuthConfigShape extends AccountsConfigShape {
+  readonly chatLocal?: boolean | undefined;
   readonly github: OAuthProviderCredentials | undefined;
   readonly githubConnect?: GithubConnectConfig | undefined;
   readonly gmail: GmailOAuthConfig | undefined;
   readonly google: GoogleSignInConfig | undefined;
+  readonly localWorkspaceName?: string | undefined;
   readonly origins: PublicOrigins;
   readonly passwordSignIn?: boolean | undefined;
   readonly slack?: SlackOAuthConfig | undefined;
@@ -128,6 +130,11 @@ export const AuthConfigLive = Layer.effect(
       )
     ),
     origins: PublicOriginsConfig,
+    chatLocal: Config.boolean("CHAT_LOCAL").pipe(Config.withDefault(false)),
+    localWorkspaceName: Config.string("LOCAL_WORKSPACE_NAME").pipe(
+      Config.withDefault("loom"),
+      Config.map((name) => name.trim() || "loom")
+    ),
     passwordSignIn: Config.boolean("AUTH_PASSWORD_SIGN_IN").pipe(
       Config.withDefault(false)
     ),

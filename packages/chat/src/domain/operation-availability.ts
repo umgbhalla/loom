@@ -63,6 +63,18 @@ export const operationsOf = (account: {
       appAction: { _tag: "Available", transport: "local" },
     };
   }
+  if (account.provider === "local") {
+    return {
+      ...base,
+      invite:
+        account.status === "active" &&
+        (account.inviteKind === undefined ||
+          account.inviteKind === "channel" ||
+          account.inviteKind === "private")
+          ? { _tag: "Available", transport: "local" }
+          : unavailable,
+    };
+  }
   if (account.provider !== "slack") {
     return base;
   }

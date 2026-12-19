@@ -13,6 +13,7 @@ import {
   type PostingRung,
   planPosting,
 } from "@avazal/schema/agents/identity-posting";
+import { toWorkspaceId } from "@avazal/schema/chat/ids";
 import { Effect, Either, Option } from "effect";
 import { makeBotCredentials } from "../connections/bot-token";
 import { ChatTokens, providerToken } from "../connections/chat-tokens";
@@ -73,8 +74,15 @@ export const makeIdentityPosting = Effect.gen(function* () {
     posting: PostingPlan
   ): Effect.Effect<ChatSession, ChatWriteError> =>
     posting._tag === "AsOwner"
-      ? Effect.map(providerToken(tokens, provider, viewer.accountId), (token) =>
-          provider.session(token, viewer.memberId, posting)
+      ? Effect.map(
+          providerToken(tokens, provider, viewer.accountId),
+          (token) =>
+            provider.provider === "local"
+              ? provider.session(token, viewer.memberId, posting, {
+                  organizationId: viewer.workspace.organizationId,
+                  workspaceId: toWorkspaceId(viewer.workspace.id),
+                })
+              : provider.session(token, viewer.memberId, posting)
         )
       : Effect.map(botCredentials(viewer), ({ token }) =>
           provider.session(token, undefined, posting)

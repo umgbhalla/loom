@@ -88,11 +88,13 @@ export function useChatData(
     `${workspaceId}:${conversationId}:${threadId}`
   );
   const threadsFailure = useSettledFailure(threads, `${workspaceId}`);
+  const local = providers.data?.local === true;
   return {
+    local,
     connection: slot(connection, workspaces.isPending),
-    connectable: providers.isPending
-      ? null
-      : (providers.data?.connectable ?? NONE),
+    connectable: local
+      ? NONE
+      : (providers.data?.connectable ?? (providers.isPending ? null : NONE)),
     sidebar: slot(sidebar.data, sidebar.isPending),
     messages: slot(
       messages.isPlaceholderData ? null : messages.data,

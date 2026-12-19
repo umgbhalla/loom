@@ -4,6 +4,7 @@ import {
   chatConversationMember,
   chatMembership,
   chatThreadState,
+  chatWorkspace,
 } from "@avazal/db/schema";
 import {
   ConversationId,
@@ -231,6 +232,18 @@ const dropIfOrphaned = async (
     )
     .limit(1);
   if (active !== undefined) {
+    return;
+  }
+  const [local] = await context.tx
+    .select({ id: chatWorkspace.id })
+    .from(chatWorkspace)
+    .where(
+      and(
+        eq(chatWorkspace.id, context.workspaceId),
+        eq(chatWorkspace.provider, "local")
+      )
+    );
+  if (local !== undefined) {
     return;
   }
   context.stored.conversations.delete(conversationId);

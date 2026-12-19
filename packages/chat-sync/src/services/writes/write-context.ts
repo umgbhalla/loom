@@ -121,6 +121,11 @@ export const WriteContextLive = Layer.effect(
             Effect.mapError((error) => writeRejection(label, error)),
             Effect.annotateLogs({ accountId: viewer.accountId })
           );
+        const workspaceId = toWorkspaceId(viewer.workspace.id);
+        const scope = {
+          organizationId: viewer.workspace.organizationId,
+          workspaceId,
+        };
         const run = <A>(
           use: (session: ChatSession) => Effect.Effect<A, ChatWriteError>
         ) =>
@@ -128,11 +133,13 @@ export const WriteContextLive = Layer.effect(
             identity === undefined
               ? Effect.flatMap(
                   providerToken(tokens, provider, viewer.accountId),
-                  (token) => use(provider.session(token, viewer.memberId))
+                  (token) =>
+                    use(
+                      provider.session(token, viewer.memberId, undefined, scope)
+                    )
                 )
               : posting.run(provider, viewer, identity, use)
           );
-        const workspaceId = toWorkspaceId(viewer.workspace.id);
         return {
           viewer,
           identity,

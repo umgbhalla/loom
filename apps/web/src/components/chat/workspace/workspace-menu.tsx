@@ -158,21 +158,23 @@ export function WorkspaceMenu({
               Slack Connect
             </DropdownMenuItem>
           ) : null}
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
-              <ClockIcon className={MENU_ICON} />
-              <span className="flex-1">Message history</span>
-              <span className="font-normal text-2xs text-ink-subtle leading-3.5">
-                {historyLabel(workspace.historyDays)}
-              </span>
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent>
-              <HistoryDepthItems
-                historyDays={workspace.historyDays}
-                workspaceId={workspace.id}
-              />
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
+          {workspace.provider === "local" ? null : (
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <ClockIcon className={MENU_ICON} />
+                <span className="flex-1">Message history</span>
+                <span className="font-normal text-2xs text-ink-subtle leading-3.5">
+                  {historyLabel(workspace.historyDays)}
+                </span>
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <HistoryDepthItems
+                  historyDays={workspace.historyDays}
+                  workspaceId={workspace.id}
+                />
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          )}
           {others.length === 0 ? null : (
             <>
               <DropdownMenuSeparator />
@@ -222,16 +224,18 @@ export function WorkspaceMenu({
               {connectLabel(provider, connectable)}
             </DropdownMenuItem>
           ))}
-          <DropdownMenuItem
-            className={cn(
-              MENU_ITEM,
-              "text-destructive data-highlighted:text-destructive"
-            )}
-            onClick={() => setConfirming(true)}
-          >
-            <LeaveIcon className="size-3.5" />
-            Disconnect {workspace.name}
-          </DropdownMenuItem>
+          {workspace.provider === "local" ? null : (
+            <DropdownMenuItem
+              className={cn(
+                MENU_ITEM,
+                "text-destructive data-highlighted:text-destructive"
+              )}
+              onClick={() => setConfirming(true)}
+            >
+              <LeaveIcon className="size-3.5" />
+              Disconnect {workspace.name}
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
       <DialogPresence value={connectOpen}>

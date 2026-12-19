@@ -7,6 +7,7 @@ import {
 } from "@avazal/ui/components/overlays/popover";
 import { PlusIcon, XIcon } from "@phosphor-icons/react";
 import { useWorkspaceChannels } from "@/chat/channels/use-workspace-channels";
+import { useSlackConnector } from "@/chat/connect/use-slack-connector";
 import { ChannelKindIcon } from "@/components/chat/conversation/conversation-icon";
 import {
   PickerList,
@@ -27,10 +28,14 @@ export function ChannelPicker({
   readonly value: readonly ConversationId[];
 }) {
   const { channels, loading } = useWorkspaceChannels();
+  const { showSlack } = useSlackConnector();
+  const empty = showSlack
+    ? "Connect Slack to pick channels."
+    : "No channels available.";
   if (channels.length === 0) {
     return (
       <p className="text-ink-faint text-xs">
-        {loading ? "Loading channels…" : "Connect Slack to pick channels."}
+        {loading ? "Loading channels…" : empty}
       </p>
     );
   }

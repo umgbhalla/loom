@@ -142,7 +142,7 @@ env_up() {
   export ATTACHMENTS_BUCKET="$BUCKET" DATA_KMS_KEY_ID=local
   export BETTER_AUTH_SECRET="$(cat "$STATE/auth.secret")"
   export LOCAL_DATA_MASTER_KEY="$(cat "$STATE/master.key")"
-  export VITE_LOCAL_SIGN_IN=true
+  export CHAT_LOCAL=true VITE_LOCAL_SIGN_IN=true
   export MAIL_LOCAL_SCHEDULES=true
 }
 

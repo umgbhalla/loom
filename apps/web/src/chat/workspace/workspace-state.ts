@@ -72,6 +72,7 @@ export const selectConnection = (
   workspaceId: string | undefined
 ): WorkspaceConnection | null =>
   connections.find((connection) => connection.workspace.id === workspaceId) ??
+  connections.find((connection) => connection.workspace.provider === "local") ??
   connections[0] ??
   null;
 

@@ -38,8 +38,9 @@ export const messagePageOf = (
 ) =>
   Effect.gen(function* () {
     const importable =
-      viewer.workspace.importMode === "all" ||
-      viewer.conversation.importEnabled;
+      viewer.workspace.provider !== "local" &&
+      (viewer.workspace.importMode === "all" ||
+        viewer.conversation.importEnabled);
     const history =
       page.hasOlder || !importable
         ? { importing: false, cut: false }

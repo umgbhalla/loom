@@ -16,6 +16,7 @@ import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder, HttpServerRequest } from "@effect/platform";
 import { Effect, Option } from "effect";
+import { makeLocalMembers } from "../../chat/local/local-members";
 import { found, notFound } from "../../http/api-errors";
 import { requirePermission } from "../../http/permit";
 import { importChatEmoji } from "./import-chat-emoji";
@@ -34,7 +35,19 @@ export const ChatWorkspacesApiLive = HttpApiBuilder.group(
       const importSettings = yield* ChatImportSettings;
       const importStore = yield* ChatImportSettingsStore;
 
-      const connections = Effect.flatMap(CurrentMember, reads.workspaces);
+      const local = authConfig.chatLocal ? yield* makeLocalMembers : undefined;
+      const connections = Effect.gen(function* () {
+        const member = yield* CurrentMember;
+        const connected = yield* reads.workspaces(member);
+        if (
+          local === undefined ||
+          connected.some(({ workspace }) => workspace.provider === "local")
+        ) {
+          return connected;
+        }
+        yield* local(member);
+        return yield* reads.workspaces(member);
+      });
 
       const ownConnection = (
         matches: (connection: WorkspaceConnection) => boolean
@@ -77,6 +90,7 @@ export const ChatWorkspacesApiLive = HttpApiBuilder.group(
         .handle("providers", () =>
           Effect.succeed({
             connectable: connectableChatProviders(authConfig),
+            ...(authConfig.chatLocal ? { local: true } : {}),
           }).pipe(Effect.withSpan("ChatWorkspacesApi.providers"))
         )
         .handle("reimport", ({ path }) =>
@@ -147,7 +161,9 @@ export const ChatWorkspacesApiLive = HttpApiBuilder.group(
         .handle("disconnect", ({ path }) =>
           Effect.gen(function* () {
             yield* ownConnection(
-              (connection) => connection.account.id === path.accountId
+              (connection) =>
+                connection.account.id === path.accountId &&
+                connection.workspace.provider !== "local"
             );
             const link = yield* accounts.authLinkOf(path.accountId);
             const disconnected = yield* disconnects.disconnect(path.accountId);

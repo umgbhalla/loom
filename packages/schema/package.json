@@ -305,6 +305,7 @@
     "./testing/growth": "./src/testing/growth.ts",
     "./time/zoned-time": "./src/time/zoned-time.ts",
     "./workspace-features": "./src/workspace-features.ts",
+    "./local-username": "./src/local-username.ts",
     "./workspace-slug": "./src/workspace-slug.ts",
     "./public/loopback-origins": "./src/public/loopback-origins.ts"
   },

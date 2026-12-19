@@ -125,9 +125,10 @@ const commandGroup = (
 });
 
 export const chatViewsGroup = (
-  run: (id: ChatCommandId) => void
+  run: (id: ChatCommandId) => void,
+  heading = "Slack"
 ): CommandMenuGroup => ({
-  ...commandGroup("Slack", CHAT_GO_TO, run),
+  ...commandGroup(heading, CHAT_GO_TO, run),
   shown: "searching",
 });
 

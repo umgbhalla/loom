@@ -9,10 +9,10 @@ import { startChatConnect } from "@/errors/show-error-toast";
 
 const connect = () => startChatConnect(CONNECTABLE);
 
-export function ConnectCard() {
+export function ConnectCard({ local = false }: { readonly local?: boolean }) {
   const { connectable } = useChatDirectory();
   const label = PROVIDER_LABEL[CONNECTABLE];
-  const available = connectable.includes(CONNECTABLE);
+  const available = !local && connectable.includes(CONNECTABLE);
   useShortcut("enter", {
     meta: true,
     disabled: !available,
@@ -25,7 +25,9 @@ export function ConnectCard() {
           <ChatArt />
         </EmptyState.Icon>
         <EmptyState.Content>
-          <EmptyState.Title>{`${label} isn't switched on yet`}</EmptyState.Title>
+          <EmptyState.Title>
+            {local ? "Chat is unavailable" : `${label} isn't switched on yet`}
+          </EmptyState.Title>
         </EmptyState.Content>
       </EmptyState>
     );

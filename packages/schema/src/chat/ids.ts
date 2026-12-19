@@ -6,7 +6,12 @@ import {
   withoutControl,
 } from "../ids/prefixed-id";
 
-export const ChatProviderId = Schema.Literal("slack", "teams", "sandbox");
+export const ChatProviderId = Schema.Literal(
+  "slack",
+  "teams",
+  "sandbox",
+  "local"
+);
 export type ChatProviderId = typeof ChatProviderId.Type;
 
 export const ExternalId = Schema.String.pipe(

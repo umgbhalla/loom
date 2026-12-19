@@ -1,0 +1,2 @@
+ALTER TABLE "chat_workspaces" DROP CONSTRAINT "chat_workspaces_provider_check";--> statement-breakpoint
+ALTER TABLE "chat_workspaces" ADD CONSTRAINT "chat_workspaces_provider_check" CHECK ("chat_workspaces"."provider" in ('slack', 'teams', 'sandbox', 'local'));

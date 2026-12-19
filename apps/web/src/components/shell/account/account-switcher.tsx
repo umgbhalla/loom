@@ -1,3 +1,4 @@
+import { isLocalUsernameEmail } from "@avazal/schema/local-username";
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -89,7 +90,11 @@ export function AccountSwitcher({
                 owner={isCurrent(account)}
                 size={16}
               />
-              <span className="min-w-0 flex-1 truncate">{account.email}</span>
+              <span className="min-w-0 flex-1 truncate">
+                {isLocalUsernameEmail(account.email)
+                  ? account.name
+                  : account.email}
+              </span>
               {isCurrent(account) ? (
                 <CheckIcon aria-label="Signed in" className={MENU_ICON} />
               ) : null}

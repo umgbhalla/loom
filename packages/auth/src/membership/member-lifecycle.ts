@@ -18,6 +18,7 @@ export interface PendingInvitation {
 
 export interface MemberAccountsShape {
   readonly deactivate: (member: MemberRef) => Effect.Effect<void>;
+  readonly provision?: (member: MemberRef) => Effect.Effect<void>;
 }
 
 export class MemberAccounts extends Context.Tag("@avazal/auth/MemberAccounts")<
@@ -68,6 +69,7 @@ export const MemberLifecycleLive = Layer.effect(
               )
             )
         );
+        yield* accounts.provision?.(joining) ?? Effect.void;
       },
       (effect, joining) =>
         Effect.annotateLogs(effect, {

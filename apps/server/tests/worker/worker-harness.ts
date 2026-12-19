@@ -122,93 +122,96 @@ const LinearConfigs = Layer.unwrapEffect(
   )
 );
 
-const FakeConfigs = Layer.effectContext(
-  Effect.map(Effect.zip(GmailFake, SlackFake), ([fake, slack]) =>
-    Layer.mergeAll(
-      Layer.succeed(CalendarConfig, {
-        apiUrl: fake.baseUrl,
-        requestTimeout: Duration.infinity,
-        webhookUrl: Option.some(CALENDAR_WEBHOOK),
-      }),
-      Layer.succeed(GmailConfig, {
-        gmailApiUrl: fake.baseUrl,
-        revokeUrl: fake.revokeUrl,
-        pubsubTopic: "projects/test/topics/gmail",
-        requestTimeout: Duration.infinity,
-      }),
-      Layer.succeed(AuthConfig, {
-        github: undefined,
-        google: {
-          clientId: "fake-google-client",
-          clientSecret: Redacted.make("fake-google-secret"),
-          redirectUri: undefined,
-        },
-        gmail: {
-          clientId: "test-client",
-          clientSecret: Redacted.make("test-secret"),
-          authorizationUrl: `${fake.baseUrl}/o/oauth2/v2/auth`,
-          tokenUrl: fake.tokenUrl,
-          userInfoUrl: `${fake.baseUrl}/userinfo`,
-        },
-        slack: {
-          clientId: "fake-client-id",
-          clientSecret: Redacted.make("fake-client-secret"),
-          authorizationUrl: slack.authorizeUrl,
-          tokenUrl: slack.tokenUrl,
-          apiUrl: slack.apiUrl,
-          openIdDiscoveryUrl: slack.openIdDiscoveryUrl,
-        },
-        secret: Redacted.make("test-secret-at-least-32-characters-long"),
-        trustedOrigins: [WEB_URL],
-        url: API_ORIGIN,
-        origins: loopbackOrigins(API_ORIGIN),
-        passwordSignIn: true,
-      })
-    )
-  ).pipe(Effect.flatMap(Layer.build), Effect.scoped)
-);
+const fakeConfigs = (chatLocal: boolean) =>
+  Layer.effectContext(
+    Effect.map(Effect.zip(GmailFake, SlackFake), ([fake, slack]) =>
+      Layer.mergeAll(
+        Layer.succeed(CalendarConfig, {
+          apiUrl: fake.baseUrl,
+          requestTimeout: Duration.infinity,
+          webhookUrl: Option.some(CALENDAR_WEBHOOK),
+        }),
+        Layer.succeed(GmailConfig, {
+          gmailApiUrl: fake.baseUrl,
+          revokeUrl: fake.revokeUrl,
+          pubsubTopic: "projects/test/topics/gmail",
+          requestTimeout: Duration.infinity,
+        }),
+        Layer.succeed(AuthConfig, {
+          github: undefined,
+          google: {
+            clientId: "fake-google-client",
+            clientSecret: Redacted.make("fake-google-secret"),
+            redirectUri: undefined,
+          },
+          gmail: {
+            clientId: "test-client",
+            clientSecret: Redacted.make("test-secret"),
+            authorizationUrl: `${fake.baseUrl}/o/oauth2/v2/auth`,
+            tokenUrl: fake.tokenUrl,
+            userInfoUrl: `${fake.baseUrl}/userinfo`,
+          },
+          slack: {
+            clientId: "fake-client-id",
+            clientSecret: Redacted.make("fake-client-secret"),
+            authorizationUrl: slack.authorizeUrl,
+            tokenUrl: slack.tokenUrl,
+            apiUrl: slack.apiUrl,
+            openIdDiscoveryUrl: slack.openIdDiscoveryUrl,
+          },
+          secret: Redacted.make("test-secret-at-least-32-characters-long"),
+          trustedOrigins: [WEB_URL],
+          url: API_ORIGIN,
+          origins: loopbackOrigins(API_ORIGIN),
+          passwordSignIn: true,
+          chatLocal,
+        })
+      )
+    ).pipe(Effect.flatMap(Layer.build), Effect.scoped)
+  );
 
-const Infrastructure = Layer.mergeAll(
-  FakeConfigs,
-  SlackConfigs,
-  LinearConfigs,
-  EmailLive.pipe(
-    Layer.provide(
-      Layer.succeed(EmailConfig, {
-        apiKey: Option.none(),
-        appName: "Avazal",
-        from: "Avazal <test@example.com>",
-      })
+const infrastructure = (chatLocal: boolean) =>
+  Layer.mergeAll(
+    fakeConfigs(chatLocal),
+    SlackConfigs,
+    LinearConfigs,
+    EmailLive.pipe(
+      Layer.provide(
+        Layer.succeed(EmailConfig, {
+          apiKey: Option.none(),
+          appName: "Avazal",
+          from: "Avazal <test@example.com>",
+        })
+      )
+    ),
+    Layer.succeed(BrandLookup, {
+      lookup: (domain) =>
+        domain === BRANDED_DOMAIN
+          ? Effect.succeedSome(TEST_BRAND)
+          : Effect.succeedNone,
+    }),
+    GmailQuotaLive,
+    FetchHttpClient.layer,
+    TestJobQueue,
+    TestOutboxQueue,
+    TestAttachmentStore,
+    ContactJobsLive.pipe(Layer.provide(TestJobQueue)),
+    KeyLifecycleLive.pipe(Layer.provide(TestJobQueue)),
+    OrganizationDeletionLive,
+    DemoContactProjectionLive,
+    DueWakesLive
+  ).pipe(
+    Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
+    Layer.provideMerge(
+      Layer.mergeAll(
+        TestDatabase,
+        GmailFakeLive,
+        SlackFakeLive,
+        LinearFakeLive,
+        TestBilling
+      )
     )
-  ),
-  Layer.succeed(BrandLookup, {
-    lookup: (domain) =>
-      domain === BRANDED_DOMAIN
-        ? Effect.succeedSome(TEST_BRAND)
-        : Effect.succeedNone,
-  }),
-  GmailQuotaLive,
-  FetchHttpClient.layer,
-  TestJobQueue,
-  TestOutboxQueue,
-  TestAttachmentStore,
-  ContactJobsLive.pipe(Layer.provide(TestJobQueue)),
-  KeyLifecycleLive.pipe(Layer.provide(TestJobQueue)),
-  OrganizationDeletionLive,
-  DemoContactProjectionLive,
-  DueWakesLive
-).pipe(
-  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
-  Layer.provideMerge(
-    Layer.mergeAll(
-      TestDatabase,
-      GmailFakeLive,
-      SlackFakeLive,
-      LinearFakeLive,
-      TestBilling
-    )
-  )
-);
+  );
 
 const jev = makeJevMemory((request) =>
   Object.fromEntries(Object.keys(request.questions).map((key) => [key, 0]))
@@ -253,7 +256,8 @@ const aiHarness = (outbox: typeof OutboxConfig.Service) =>
 
 const domainHarness = (
   ai: ReturnType<typeof aiHarness>,
-  sandbox: DevSandboxShape
+  sandbox: DevSandboxShape,
+  chatLocal = false
 ) =>
   Layer.merge(
     withAssistant(
@@ -269,7 +273,7 @@ const domainHarness = (
         withTriggerDispatch,
         withTriggerTry,
         withBrain,
-        Layer.provideMerge(Infrastructure),
+        Layer.provideMerge(infrastructure(chatLocal)),
         Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
       )
     ),
@@ -278,8 +282,9 @@ const domainHarness = (
 
 export const servicesHarness = (
   sandbox: DevSandboxShape,
-  outbox: typeof OutboxConfig.Service
-) => domainHarness(aiHarness(outbox), sandbox);
+  outbox: typeof OutboxConfig.Service,
+  chatLocal = false
+) => domainHarness(aiHarness(outbox), sandbox, chatLocal);
 
 export const classifyingWorkerHarness = (
   jevLayer: Layer.Layer<Jev>,

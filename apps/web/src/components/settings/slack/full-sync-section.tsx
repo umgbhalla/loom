@@ -6,6 +6,7 @@ import { List } from "@avazal/ui/components/list/list";
 import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { signInToSlack, turnOffFullSync } from "@/chat/connect/slack-sign-in";
+import { useSlackConnector } from "@/chat/connect/use-slack-connector";
 import { useSlackSession } from "@/chat/connect/use-slack-session";
 import { workspacesQuery } from "@/chat/data/chat-queries";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
@@ -15,6 +16,7 @@ import { SettingsSection } from "@/components/settings/layout/settings-section";
 import { HomeChannelRow } from "@/components/settings/slack/home-channel-row";
 import { ResetSidebarRow } from "@/components/settings/slack/reset-sidebar-row";
 import { SlackReactions } from "@/components/settings/slack/slack-reactions";
+import { startChatConnect } from "@/errors/show-error-toast";
 import { desktop } from "@/lib/desktop/desktop";
 import { fullSyncRowView } from "@/settings/slack-import/full-sync-row";
 
@@ -71,6 +73,34 @@ function FullSyncRow({
 
 export function FullSyncSection() {
   const workspaces = useQuery(workspacesQuery);
+  const { local, connectable } = useSlackConnector();
+  const connected =
+    workspaces.data?.some(({ workspace }) => workspace.provider === "slack") ===
+    true;
+  if (local && !(connectable && connected)) {
+    return (
+      <SettingsSection section="slack">
+        {connectable ? (
+          <SettingsFrame.Card>
+            <List.Row>
+              <List.Content>
+                <List.Title>Optional connector</List.Title>
+              </List.Content>
+              <Button
+                onClick={() => startChatConnect("slack")}
+                size="mail"
+                variant="line"
+              >
+                Connect Slack
+              </Button>
+            </List.Row>
+          </SettingsFrame.Card>
+        ) : (
+          <SettingsNotice title="Local chat is active" />
+        )}
+      </SettingsSection>
+    );
+  }
   const body = () => {
     if (desktop === null) {
       return <SettingsNotice title="Open the desktop app" />;

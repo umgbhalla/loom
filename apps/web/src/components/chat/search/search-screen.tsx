@@ -38,7 +38,9 @@ export function SearchScreen({ view }: { readonly view: SearchView }) {
             <Notice.Body>
               <Notice.Title>Search isn't working</Notice.Title>
               <Notice.Text>
-                Slack didn't answer. Try again in a moment.
+                {directory.provider === "local"
+                  ? "Try again in a moment."
+                  : "Slack didn't answer. Try again in a moment."}
               </Notice.Text>
             </Notice.Body>
             <Notice.Action onClick={search.retry}>Try again</Notice.Action>

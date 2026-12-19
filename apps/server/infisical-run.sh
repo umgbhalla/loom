@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-: "${INFISICAL_MACHINE_IDENTITY_ID:?INFISICAL_MACHINE_IDENTITY_ID is not set; the deploy sets it to the server's Infisical AWS Auth identity}"
+: "${INFISICAL_MACHINE_IDENTITY_ID:?INFISICAL_MACHINE_IDENTITY_ID is not set; the deploy sets it to the Infisical AWS Auth identity for the server}"
 project="$(sed -n 's/.*"workspaceId": *"\([^"]*\)".*/\1/p' "${INFISICAL_PROJECT_FILE:-.infisical.json}")"
 [ -n "$project" ] || { echo "infisical: no workspaceId in .infisical.json" >&2; exit 1; }
 

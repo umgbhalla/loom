@@ -35,11 +35,11 @@ export function ChatPanelBody({
       </div>
     );
   }
-  if (unconnected && data.linking) {
+  if (unconnected && data.linking && !data.local) {
     return <ConnectingScreen />;
   }
   if (unconnected && data.connectable !== null) {
-    return <ConnectCard />;
+    return <ConnectCard local={data.local === true} />;
   }
   return (
     <SidePane.Layout

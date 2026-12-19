@@ -1,13 +1,16 @@
+import { AuthConfig } from "@avazal/auth/config";
 import {
   MemberAccounts,
   type MemberRef,
 } from "@avazal/auth/membership/member-lifecycle";
+import { ChatStoreLive } from "@avazal/chat/repositories/chat-store";
 import { connectedChatAccounts } from "@avazal/chat-sync/repositories/member-chat-accounts";
 import { ChatDisconnect } from "@avazal/chat-sync/services/connections/chat-disconnect";
 import { Database } from "@avazal/db/client";
 import { MailAccounts } from "@avazal/mail/repositories/accounts/mail-accounts";
 import { DisconnectMailbox } from "@avazal/mail/services/mailboxes/disconnect-mailbox";
 import { Effect, Layer } from "effect";
+import { makeLocalMembers } from "../chat/local/local-members";
 
 export const MemberAccountsLive = Layer.effect(
   MemberAccounts,
@@ -16,6 +19,8 @@ export const MemberAccountsLive = Layer.effect(
     const mailboxes = yield* MailAccounts;
     const disconnects = yield* DisconnectMailbox;
     const chat = yield* ChatDisconnect;
+    const { chatLocal } = yield* AuthConfig;
+    const provision = chatLocal ? yield* makeLocalMembers : undefined;
 
     const deactivate = Effect.fn("MemberAccounts.deactivate")(
       function* (member: MemberRef) {
@@ -41,6 +46,9 @@ export const MemberAccountsLive = Layer.effect(
         })
     );
 
-    return MemberAccounts.of({ deactivate });
+    return MemberAccounts.of({
+      deactivate,
+      ...(provision ? { provision } : {}),
+    });
   })
-);
+).pipe(Layer.provide(ChatStoreLive));

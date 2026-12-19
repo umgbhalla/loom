@@ -1,3 +1,4 @@
+import type { ChatChange } from "@avazal/chat/domain/changes";
 import { Rejected } from "@avazal/chat/domain/errors";
 import type {
   SendRequest,
@@ -5,6 +6,7 @@ import type {
   UploadRequest,
   UploadTarget,
 } from "@avazal/chat/ports/chat-provider-types";
+import { IngestAnnouncements } from "@avazal/chat/ports/ingest-announcements";
 import {
   AgentThreads,
   WHOLE_CONVERSATION,
@@ -34,6 +36,7 @@ import type { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import type { Session } from "@avazal/schema/principal";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import { CLOCK_SKEW } from "../../domain/message-trust";
+import { announcementsOf } from "../ingest/announcements";
 import { contentUpdate } from "../ingest/content-update";
 import { storedMessage } from "../ingest/stored-message";
 import { readWrites } from "./chat-read-writes";
@@ -169,6 +172,7 @@ export const ChatWritesLive = Layer.effect(
     const context = yield* WriteContext;
     const lookups = yield* ChatLookups;
     const store = yield* ChatStore;
+    const announcements = yield* Effect.serviceOption(IngestAnnouncements);
     const threads = yield* AgentThreads;
     const now = Effect.map(
       Clock.currentTimeMillis,
@@ -224,9 +228,37 @@ export const ChatWritesLive = Layer.effect(
             )
       );
 
+    const apply = (
+      writer: ConversationWriter,
+      changes: readonly ChatChange[]
+    ) =>
+      Effect.gen(function* () {
+        if (writer.provider.provider !== "local") {
+          yield* store.apply(writer.workspaceId, changes);
+          return;
+        }
+        yield* store.apply(writer.workspaceId, changes, { live: true });
+        if (Option.isSome(announcements)) {
+          const events = yield* announcementsOf(
+            {
+              id: writer.workspaceId,
+              organizationId: writer.scope.organizationId,
+            },
+            { appEvents: [], changes },
+            (id) =>
+              Effect.succeed(
+                id === writer.conversationExternalId
+                  ? Option.some(writer.conversationId)
+                  : Option.none()
+              )
+          );
+          yield* announcements.value.announce(events).pipe(Effect.ignoreLogged);
+        }
+      });
+
     const landed = (writer: ConversationWriter, sent: SentMessage) =>
       Effect.gen(function* () {
-        yield* store.apply(writer.workspaceId, sent.changes);
+        yield* apply(writer, sent.changes);
         return yield* stored(writer, sent.messageId).pipe(
           Effect.orElseFail(
             () =>
@@ -303,8 +335,8 @@ export const ChatWritesLive = Layer.effect(
         const changes = yield* writer.run((chat) =>
           chat.edit(writer.conversationExternalId, target.messageId, content)
         );
-        yield* store.apply(
-          writer.workspaceId,
+        yield* apply(
+          writer,
           contentUpdate(
             message,
             writer.conversationExternalId,
@@ -351,7 +383,7 @@ export const ChatWritesLive = Layer.effect(
                 emoji
               )
         );
-        yield* store.apply(writer.workspaceId, [
+        yield* apply(writer, [
           {
             _tag: on ? "ReactionAdded" : "ReactionRemoved",
             conversationId: writer.conversationExternalId,

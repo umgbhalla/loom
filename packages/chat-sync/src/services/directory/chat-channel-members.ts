@@ -68,9 +68,10 @@ export const channelMembers = Effect.gen(function* () {
       if (missing.length === 0) {
         return before;
       }
-      yield* writer.run((chat) =>
+      const changes = yield* writer.run((chat) =>
         chat.invite(writer.conversationExternalId, missing)
       );
+      yield* store.apply(writer.workspaceId, changes);
       return yield* refreshMembers(writer).pipe(
         Effect.flatMap((after) =>
           memberIds.every((id) =>
@@ -101,9 +102,10 @@ export const channelMembers = Effect.gen(function* () {
   const kick: ChatChannelsShape["kick"] = (session, conversationId, memberId) =>
     Effect.gen(function* () {
       const writer = yield* context.inConversation(session, conversationId);
-      yield* writer.run((chat) =>
+      const changes = yield* writer.run((chat) =>
         chat.kick(writer.conversationExternalId, memberId)
       );
+      yield* store.apply(writer.workspaceId, changes);
       return yield* refreshMembers(writer);
     }).pipe(Effect.withSpan("ChatChannels.kick"));
 

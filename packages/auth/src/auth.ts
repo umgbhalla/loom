@@ -12,6 +12,7 @@ import {
   DEV_DESKTOP_SCHEME,
 } from "@avazal/schema/desktop/bridge";
 import { SIGN_IN_RESULT_PATH } from "@avazal/schema/errors";
+import { isLocalUsernameEmail } from "@avazal/schema/local-username";
 import { scopesFor } from "@avazal/schema/providers/capability";
 import { apiOriginsOf } from "@avazal/schema/public/origins";
 import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
@@ -61,6 +62,7 @@ import { googleIdentity } from "./connections/google-identity";
 import { desktopLink } from "./desktop-link";
 import { rememberDeviceSession } from "./device-session";
 import { makeMemberResolver } from "./membership/ensure-membership";
+import { makeLocalMemberResolver } from "./membership/local-membership";
 import { MemberLifecycle } from "./membership/member-lifecycle";
 import { sessionOrganizationId } from "./membership/member-queries";
 import { membershipHooks } from "./membership/membership-hooks";
@@ -150,6 +152,11 @@ const makeAuth = Effect.gen(function* () {
   const clock = yield* Effect.clock;
 
   const resolveMember = makeMemberResolver(db, () => auth.api);
+  const resolveLocalMember = makeLocalMemberResolver(
+    db,
+    () => auth.api,
+    config.localWorkspaceName ?? "loom"
+  );
   const linkOrganization = async (userId: string, context: HookContext) => {
     const token = await context?.getSignedCookie(
       context.context.authCookies.sessionToken.name,
@@ -211,7 +218,10 @@ const makeAuth = Effect.gen(function* () {
       ),
     organizationHooks: {
       ...membershipHooks(memberLifecycle),
-      afterCreateOrganization: async ({ organization: org, user }) => {
+      afterCreateOrganization: async ({ organization: org, user, member }) => {
+        if (config.chatLocal) {
+          await memberLifecycle.joined(member);
+        }
         await run(
           billing.register({
             id: org.id,
@@ -248,6 +258,12 @@ const makeAuth = Effect.gen(function* () {
       socialProviders: socialSignIn(config),
       databaseHooks: {
         user: {
+          create: {
+            before: async (user) =>
+              config.chatLocal && isLocalUsernameEmail(user.email)
+                ? { data: { ...user, emailVerified: true } }
+                : undefined,
+          },
           update: {
             before: (_user, context) =>
               Promise.resolve(
@@ -296,14 +312,27 @@ const makeAuth = Effect.gen(function* () {
         },
         session: {
           create: {
-            before: async (session) => ({
-              data: {
-                ...session,
-                activeOrganizationId:
-                  (await existingMember(db, session.userId))?.organizationId ??
-                  null,
-              },
-            }),
+            before: async (session) => {
+              const local = config.chatLocal
+                ? await resolveLocalMember(session.userId)
+                : undefined;
+              if (local) {
+                await memberLifecycle.joined({
+                  organizationId: local.organizationId,
+                  userId: session.userId,
+                });
+              }
+              return {
+                data: {
+                  ...session,
+                  activeOrganizationId:
+                    local?.organizationId ??
+                    (await existingMember(db, session.userId))
+                      ?.organizationId ??
+                    null,
+                },
+              };
+            },
           },
           delete: {
             after: (ended) => deleteSessionKeys(db, ended.userId, ended.id),

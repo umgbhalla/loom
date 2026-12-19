@@ -12,6 +12,7 @@ export const APP_CONTENT: Readonly<
 > = {
   slack: slackBlocks,
   sandbox: slackBlocks,
+  local: () => [],
   teams: unsupported,
 };
 

@@ -208,7 +208,8 @@ export const ChatSearchLive = Layer.effect(
     const search: ChatSearchShape["search"] = (session, params) =>
       Effect.gen(function* () {
         const writer = yield* context.inWorkspace(session, params.workspaceId);
-        if (params.provider === "always") {
+        const native = writer.provider.provider === "local";
+        if (params.provider === "always" && !native) {
           const scoped =
             params.in === undefined
               ? null
@@ -232,6 +233,7 @@ export const ChatSearchLive = Layer.effect(
           (message): MessageHit => ({ message, source: "local" })
         );
         if (
+          native ||
           params.provider === "never" ||
           !wantsProvider(params.type, plan, scoped.length)
         ) {

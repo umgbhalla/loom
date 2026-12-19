@@ -46,4 +46,13 @@ export const CAPABILITIES: Readonly<Record<ChatProviderId, ChatCapabilities>> =
     slack: SLACK,
     teams: TEAMS,
     sandbox: SANDBOX,
+    local: {
+      ...SANDBOX,
+      customEmoji: false,
+      scheduleSend: false,
+      bookmarks: false,
+      canvases: false,
+      lists: false,
+      huddles: false,
+    },
   };
